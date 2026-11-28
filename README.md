@@ -34,3 +34,4 @@ Open `index.html` in a modern browser. There is no build step. Tasks, the points
 - Use the bottom navigation to move between full **Plan**, **Budget**, **Spending**, and **Ideas** pages. Open trophies from the star tile on Plan. Tap the points card for history. Close detail sheets with the × button.
 
 The social-media timer tracks sessions started in START only. A browser app cannot detect which other apps are open or import bank and e-wallet transactions. Keep the app open while using the timer and stop the session when you finish. Data is local to the browser and is not synced between devices.
+# START
