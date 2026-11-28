@@ -13,7 +13,8 @@ import { createIdea, deleteIdea, ideaBonusesLeftToday } from "../src/database/re
 import { startSession, stopSession, socialSecondsForDate } from "../src/database/repositories/timer-repository";
 import { listTrophies } from "../src/database/repositories/trophy-repository";
 import { exportTables, replaceAllTables } from "../src/database/repositories/backup-repository";
-import { localDateKey, monthOf, shiftMonth } from "../src/lib/dates";
+import { addDailyTasksFor, createDailyTask, listDailyTasks, stopDailyTask } from "../src/database/repositories/daily-task-repository";
+import { localDateKey, monthOf, shiftDateKey, shiftMonth } from "../src/lib/dates";
 
 const today = localDateKey();
 const expense = (overrides: Partial<Parameters<typeof createExpense>[0]> = {}) => ({ amount: 120, categoryId: "food", paymentMethodId: "cash", purchaseDate: today, purchaseTime: "12:30", description: "Lunch", deductPoints: true, ...overrides });
@@ -178,5 +179,37 @@ describe("backup", () => {
     snapshot.tables.task_completions.push({ id: "x", task_id: "missing-task", sequence: 1, completed_at: "2026-01-01", active: 1 });
     await expect(replaceAllTables(snapshot)).rejects.toThrow();
     expect((await listTasksForDate(today)).map((t) => t.title)).toEqual(["Original"]);
+  });
+});
+
+describe("every-day tasks", () => {
+  const tomorrow = shiftDateKey(today, 1);
+  const values = { title: "Stretch", description: "", scheduledDate: today, scheduledTime: null, priority: false, reward: 10 };
+
+  it("adds one copy per day, each earning its own reward, and stops when asked", async () => {
+    await createDailyTask(values);
+    expect((await listTasksForDate(today)).map((t) => t.title)).toEqual(["Stretch"]);
+    await addDailyTasksFor(today);
+    expect(await listTasksForDate(today)).toHaveLength(1);
+
+    await addDailyTasksFor(tomorrow);
+    await addDailyTasksFor(tomorrow);
+    const next = await listTasksForDate(tomorrow);
+    expect(next).toHaveLength(1);
+
+    await setTaskCompleted((await listTasksForDate(today))[0].id, true);
+    await setTaskCompleted(next[0].id, true);
+    expect((await getPointSummary()).availableMinor).toBe(2000);
+
+    await stopDailyTask((await listDailyTasks())[0].id);
+    await addDailyTasksFor(shiftDateKey(today, 2));
+    expect(await listTasksForDate(shiftDateKey(today, 2))).toHaveLength(0);
+  });
+
+  it("doesn't bring back a day's copy after it is deleted", async () => {
+    await createDailyTask(values);
+    await deleteTask((await listTasksForDate(today))[0].id);
+    await addDailyTasksFor(today);
+    expect(await listTasksForDate(today)).toHaveLength(0);
   });
 });

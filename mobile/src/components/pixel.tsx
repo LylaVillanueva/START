@@ -31,7 +31,7 @@ export const PixelSprite = memo(function PixelSprite({ sprite, size, palette }: 
   const height = sprite.length;
   const width = Math.max(...sprite.map((row) => row.length));
   return (
-    <Svg width={size} height={(size * height) / width} viewBox={`0 0 ${width} ${height}`} accessible={false}>
+    <Svg width={size} height={(size * height) / width} viewBox={`0 0 ${width} ${height}`} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {runs(sprite).map((run) => <Rect key={`${run.x}-${run.y}`} x={run.x} y={run.y} width={run.w + 0.02} height={1.02} fill={palette[run.key] ?? colors.ink} />)}
     </Svg>
   );
@@ -71,6 +71,21 @@ const download: Sprite = [
   "............",
 ];
 
+const arrowRight: Sprite = [
+  "............",
+  "............",
+  "......#.....",
+  ".......#....",
+  "........#...",
+  ".#########..",
+  "........#...",
+  ".......#....",
+  "......#.....",
+  "............",
+  "............",
+  "............",
+];
+
 /** 12×12 monochrome icons. `#` takes the icon colour. */
 export const ICONS = {
   plan: [
@@ -86,6 +101,36 @@ export const ICONS = {
     "............",
     "............",
     "............",
+  ],
+  /** Money tab: a wallet with its clasp (pesos are real money, so not a coin or a star). */
+  wallet: [
+    "............",
+    "............",
+    "..#######...",
+    ".#.......#..",
+    "############",
+    "#..........#",
+    "#.......####",
+    "#.......#..#",
+    "#.......####",
+    "#..........#",
+    "############",
+    "............",
+  ],
+  /** You tab: Starty's head with ears and goggles — the explorer portrait. */
+  explorer: [
+    ".#........#.",
+    ".##......##.",
+    ".###....###.",
+    ".##########.",
+    "############",
+    "##..####..##",
+    "############",
+    "############",
+    "###.####.###",
+    "############",
+    ".##########.",
+    "..########..",
   ],
   money: [
     "............",
@@ -185,8 +230,6 @@ export const ICONS = {
     ".##......##.",
     "............",
   ],
-  chevronRight,
-  chevronLeft: mirror(chevronRight),
   chevronDown: transpose(chevronRight),
   chevronUp: flipV(transpose(chevronRight)),
   search: [
@@ -287,6 +330,20 @@ export const ICONS = {
     "............",
     "............",
   ],
+  alert: [
+    "....####....",
+    "....####....",
+    "....####....",
+    "....####....",
+    "....####....",
+    ".....##.....",
+    ".....##.....",
+    "............",
+    "....####....",
+    "....####....",
+    "............",
+    "............",
+  ],
   lock: [
     "....####....",
     "...#....#...",
@@ -329,20 +386,8 @@ export const ICONS = {
     "############",
     "............",
   ],
-  arrowRight: [
-    "............",
-    "............",
-    "......##....",
-    ".......##...",
-    "........##..",
-    ".##########.",
-    ".##########.",
-    "........##..",
-    ".......##...",
-    "......##....",
-    "............",
-    "............",
-  ],
+  arrowRight,
+  arrowLeft: mirror(arrowRight),
   star: [
     ".....##.....",
     ".....##.....",

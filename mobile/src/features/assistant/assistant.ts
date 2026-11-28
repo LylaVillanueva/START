@@ -101,7 +101,7 @@ function ideaReply(s: AssistantSnapshot): AssistantReply {
 
 function socialReply(s: AssistantSnapshot): AssistantReply {
   return {
-    text: s.timerActive ? `A social media session is running. You've logged ${formatDuration(s.socialSecondsToday)} today, including this one.` : `You've logged ${formatDuration(s.socialSecondsToday)} of social media time today. Start the timer on Plan when you open an app — I can't see other apps myself.`,
+    text: s.timerActive ? `A social media session is running. You've logged ${formatDuration(s.socialSecondsToday)} today, including this one.` : `You've logged ${formatDuration(s.socialSecondsToday)} of social media time today. Start the timer on Plan when you open an app — I can't see other apps myself. It only takes points, never your ₱ money.`,
     actions: [open("/plan", "Open timer")],
   };
 }

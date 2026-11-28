@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import { useFocusEffect, useNavigation } from "expo-router";
+import { useFocusEffect, usePreventRemove } from "expo-router";
 import { errorMessage } from "./feedback";
 
 /** Loads data whenever the screen gains focus. Errors are kept for inline display, not alerts. */
@@ -23,22 +23,20 @@ export function useFocusData<T>(load: () => Promise<T>, deps: unknown[] = []): {
 /**
  * Asks before leaving a form with unsaved edits. Call `allowLeave()` right
  * before navigating away after a successful save.
+ *
+ * SDK 58: the `beforeRemove` event was removed from Expo Router. This uses
+ * `usePreventRemove`; after "Discard", prevention is lifted and the blocked
+ * action is repeated, as the SDK 57→58 router migration guide describes.
  */
 export function useDiscardGuard(dirty: boolean, message = "You have changes that haven't been saved.") {
-  const navigation = useNavigation();
-  const allow = useRef(false);
-  useEffect(() => {
-    const unsubscribe = navigation.addListener("beforeRemove", (event: { preventDefault: () => void; data: { action: unknown } }) => {
-      if (!dirty || allow.current) return;
-      event.preventDefault();
-      Alert.alert("Discard changes?", message, [
-        { text: "Keep editing", style: "cancel" },
-        { text: "Discard", style: "destructive", onPress: () => navigation.dispatch(event.data.action as never) },
-      ]);
-    });
-    return unsubscribe;
-  }, [navigation, dirty, message]);
-  return { allowLeave: () => { allow.current = true; } };
+  const [released, setReleased] = useState(false);
+  const disablePrevention = usePreventRemove(dirty && !released, ({ repeat }) => {
+    Alert.alert("Discard changes?", message, [
+      { text: "Keep editing", style: "cancel" },
+      { text: "Discard", style: "destructive", onPress: () => { setReleased(true); repeat(); } },
+    ]);
+  });
+  return { allowLeave: () => { setReleased(true); disablePrevention(); } };
 }
 
 /** Ticks every second while `active` (used by the live social timer). */

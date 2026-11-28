@@ -1,12 +1,15 @@
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Button } from "../src/components/Button";
+import { Card } from "../src/components/layout";
 import { TextField } from "../src/components/fields";
 import { Icon, type IconName } from "../src/components/pixel";
 import { BrandStar } from "../src/components/progress";
+import { PocketBand } from "../src/components/PocketHero";
+import { Starty } from "../src/components/starty/Starty";
 import { setBooleanSetting, setDisplayName, SETTINGS } from "../src/database/repositories/settings-repository";
 import { useAppState } from "../src/lib/app-state";
 import { errorMessage, feedback } from "../src/lib/feedback";
@@ -23,6 +26,7 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const reduce = useReducedMotion();
+  const { width } = useWindowDimensions();
   const [step, setStep] = useState<"title" | "name">("title");
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
@@ -42,10 +46,13 @@ export default function Welcome() {
 
   if (step === "title") {
     return (
-      <Pressable style={[styles.screen, styles.center]} onPress={() => setStep("name")} accessibilityRole="button" accessibilityLabel="START. Tap to begin.">
-        <Animated.View entering={reduce ? undefined : FadeIn.duration(500)} style={styles.center}>
-          <Text style={styles.startWord} maxFontSizeMultiplier={1}>START</Text>
-          <Text style={[t.caption, { marginTop: spacing.lg }]}>tap anywhere to begin</Text>
+      <Pressable style={styles.screen} onPress={() => setStep("name")} accessibilityRole="button" accessibilityLabel="START. Tap to begin.">
+        <View pointerEvents="none" style={[styles.world, { paddingTop: insets.top }]}><PocketBand scene="plan" pose="waving" artWidth={Math.min(width, 420)} greet interactive={false} /></View>
+        <Animated.View entering={reduce ? undefined : FadeIn.duration(500)} style={styles.welcomeBrand}>
+          <View style={styles.brandLine}><BrandStar size={48} /><Text style={styles.startWord} maxFontSizeMultiplier={1}>START</Text></View>
+          <Text style={styles.brandTagline}>Your Pocket Companion</Text>
+          <Text style={styles.brandCopy}>for plans, money, ideas, and progress</Text>
+          <Text style={[t.caption, { marginTop: spacing.xl }]}>tap anywhere to begin</Text>
         </Animated.View>
       </Pressable>
     );
@@ -55,10 +62,10 @@ export default function Welcome() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <View style={[styles.body, { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg }]}>
         <Animated.View entering={reduce ? undefined : FadeInDown.duration(300)} style={{ gap: spacing.xl }}>
-          <BrandStar size={56} />
+          <Starty pose="welcome" size={96} />
           <View style={{ gap: spacing.sm }}>
             <Text style={t.title} accessibilityRole="header">HELLO!</Text>
-            <Text style={t.body}>START is a small companion for your everyday: your plan, your spending, and your ideas, all on this phone.</Text>
+            <Text style={t.body}>I'm Starty. START keeps your plan, your spending and your ideas together on this phone. Small steps count here.</Text>
           </View>
           <View style={{ gap: spacing.md }}>
             {promises.map((item) => (
@@ -71,7 +78,9 @@ export default function Welcome() {
               </View>
             ))}
           </View>
+          <Card>
           <TextField label="What should START call you?" optional value={name} onChangeText={setName} placeholder="Your first name" autoCapitalize="words" returnKeyType="done" onSubmitEditing={finish} maxLength={40} hint="You can change this later in You." />
+          </Card>
         </Animated.View>
         <View style={{ flex: 1 }} />
         <Button title={name.trim() ? `Let's go, ${name.trim()}` : "Let's go"} onPress={finish} loading={saving} />
@@ -83,8 +92,12 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream },
-  center: { alignItems: "center", justifyContent: "center" },
-  startWord: { fontFamily: fonts.display, fontSize: 64, color: colors.rose, letterSpacing: 2, textShadowColor: colors.wine, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0 },
+  world: { width: "100%", backgroundColor: colors.blushSoft },
+  welcomeBrand: { flex: 1, alignItems: "center", justifyContent: "flex-start", paddingHorizontal: spacing.xl, paddingTop: spacing.xxxl * 2 },
+  brandLine: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  startWord: { fontFamily: fonts.display, fontSize: 45, color: colors.rose, letterSpacing: 1, textShadowColor: colors.wine, textShadowOffset: { width: 3, height: 3 }, textShadowRadius: 0 },
+  brandTagline: { color: colors.wine, fontWeight: "800", fontSize: 23, marginTop: spacing.lg, textAlign: "center" },
+  brandCopy: { color: colors.ink, fontSize: 17, lineHeight: 24, maxWidth: 300, textAlign: "center", marginTop: spacing.xs },
   body: { flex: 1, paddingHorizontal: spacing.xl },
   promise: { flexDirection: "row", gap: spacing.md, alignItems: "center" },
   promiseIcon: { width: 40, height: 40, borderRadius: 8, backgroundColor: colors.blushSoft, alignItems: "center", justifyContent: "center" },

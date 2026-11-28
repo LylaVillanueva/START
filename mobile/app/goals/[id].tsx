@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "../../src/components/Button";
-import { AmountField } from "../../src/components/fields";
-import { Divider, EmptyState, Figure, LinkButton } from "../../src/components/layout";
+import { AmountField, Segmented } from "../../src/components/fields";
+import { Card, Divider, EmptyState, FigureGroup, FormScreen, Row, Section } from "../../src/components/layout";
+import { useResponsiveLayout } from "../../src/lib/useResponsiveLayout";
+import { StartySays } from "../../src/components/starty/Starty";
+import { goalLine } from "../../src/features/companion/lines";
 import { ProgressRing } from "../../src/components/progress";
 import { ART } from "../../src/components/illustrations";
 import { GoalForm } from "../../src/features/goals/GoalForm";
@@ -15,13 +18,14 @@ import { formatDay, localDateKey } from "../../src/lib/dates";
 import { useFocusData } from "../../src/lib/hooks";
 import { errorMessage, feedback } from "../../src/lib/feedback";
 import { haptic } from "../../src/lib/haptics";
-import { colors, fonts, radii, spacing, type as t } from "../../src/theme";
+import { colors, spacing, type as t } from "../../src/theme";
 
 const MILESTONE_LINES: Record<number, string> = { 25: "A quarter of the way there.", 50: "Halfway there.", 75: "Three quarters done.", 100: "Fully funded!" };
 
 export default function GoalDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const { category } = useResponsiveLayout();
   const [editing, setEditing] = useState(false);
   const [amount, setAmount] = useState("");
   const [mode, setMode] = useState<"add" | "take">("add");
@@ -82,99 +86,89 @@ export default function GoalDetailScreen() {
   function confirmDelete() {
     Alert.alert("Delete this goal?", active && goal.allocated_minor ? `The ${formatPts(goal.allocated_minor)} set aside goes back to your free points.` : "This can't be undone.", [
       { text: "Keep it", style: "cancel" },
-      { text: "Delete", style: "destructive", onPress: async () => { await deleteGoal(goal.id); feedback.show({ title: "Goal deleted" }); router.back(); } },
+      { text: "Delete", style: "destructive", onPress: async () => {
+        try { await deleteGoal(goal.id); feedback.show({ title: "Goal deleted" }); router.back(); }
+        catch (e) { feedback.show({ title: "Couldn't delete the goal", message: errorMessage(e), tone: "warning" }); }
+      } },
     ]);
   }
 
   const quick = mode === "add" ? [5000, 10000, canAdd].filter((v, i, list) => v > 0 && v <= canAdd && list.indexOf(v) === i) : [goal.allocated_minor].filter((v) => v > 0);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.hero}>
-          <ProgressRing pct={progress.pct} size={128} label={`${progress.pct}%`} accessibilityLabel={`${goal.title}: ${progress.pct} percent set aside`} />
-          <View style={{ flex: 1, gap: spacing.xs }}>
-            {goal.featured ? <Text style={t.overline}>★ FEATURED</Text> : null}
-            <Text style={styles.title} accessibilityRole="header">{goal.title}</Text>
-            {goal.target_date && active ? <Text style={t.caption}>Aiming for {formatDay(goal.target_date, { month: "short", day: "numeric", year: "numeric" })}{goal.target_date < localDateKey() ? " · no rush" : ""}</Text> : null}
-          </View>
-        </View>
-        {goal.description ? <Text style={t.body}>{goal.description}</Text> : null}
-
-        <View style={styles.figures}>
-          <Figure label="SET ASIDE" value={formatPts(goal.allocated_minor)} tone="rose" />
-          <Figure label="TARGET" value={formatPts(goal.target_minor)} />
-          <Figure label={active ? "TO GO" : "STATUS"} value={active ? formatPts(progress.remainingMinor) : "Reached"} />
-        </View>
-
-        {active ? (
-          progress.reached ? (
-            <View style={styles.ready}>
-              <Text style={t.subheading}>Fully funded.</Text>
-              <Text style={t.body}>When you actually get it, mark it here. Until then, the points stay set aside.</Text>
-              <Button title="I got it" icon="star" onPress={confirmComplete} />
-              <Button title="Take some points back" variant="quiet" compact onPress={() => setMode("take")} />
+    <FormScreen gap={spacing.lg}>
+        <Card style={{ gap: spacing.lg }}>
+          <View style={styles.hero}>
+            <ProgressRing pct={progress.pct} size={category === "compact" ? 80 : 100} label={`${progress.pct}%`} accessibilityLabel={`${goal.title}: ${progress.pct} percent set aside`} />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              {goal.featured ? <Text style={t.overline}>★ Featured on Money</Text> : null}
+              <Text style={styles.title} accessibilityRole="header">{goal.title}</Text>
+              {goal.target_date && active ? <Text style={t.caption}>Aiming for {formatDay(goal.target_date, { month: "short", day: "numeric", year: "numeric" })}{goal.target_date < localDateKey() ? " · no rush" : ""}</Text> : null}
             </View>
-          ) : null
+          </View>
+          {goal.description ? <Text style={t.body}>{goal.description}</Text> : null}
+          <FigureGroup figures={[
+            { label: "Set aside", value: formatPts(goal.allocated_minor), tone: "rose" },
+            { label: "Target", value: formatPts(goal.target_minor) },
+            { label: active ? "To go" : "Status", value: active ? formatPts(progress.remainingMinor) : "Reached" },
+          ]} />
+        </Card>
+
+        {active ? (() => { const line = goalLine({ allocatedMinor: goal.allocated_minor, remainingMinor: progress.remainingMinor, reached: progress.reached }); return <StartySays text={line.text} pose={line.pose} />; })() : null}
+
+        {active && progress.reached ? (
+          <Card tint style={{ gap: spacing.sm }}>
+            <Text style={t.subheading}>Fully funded.</Text>
+            <Text style={t.body}>When you actually get it, mark it here. Until then, the points stay set aside.</Text>
+            <Button title="I got it" icon="star" onPress={confirmComplete} />
+            {mode !== "take" ? <Button title="Take some points back" variant="quiet" compact onPress={() => setMode("take")} /> : null}
+          </Card>
         ) : null}
 
         {active && (!progress.reached || mode === "take") ? (
-          <View style={styles.move}>
-            <View style={styles.tabs} accessibilityRole="tablist">
-              {(["add", "take"] as const).map((value) => (
-                <Pressable key={value} onPress={() => { setMode(value); setError(undefined); }} accessibilityRole="tab" accessibilityState={{ selected: mode === value }} style={[styles.tab, mode === value && styles.tabOn]}>
-                  <Text style={[styles.tabText, mode === value && { color: colors.white }]}>{value === "add" ? "Set aside" : "Take back"}</Text>
-                </Pressable>
-              ))}
+          <Section title="Points">
+            <View style={{ gap: spacing.md }}>
+              <Segmented accessibilityLabel="Set aside or take back" value={mode} onChange={(value) => { setMode(value); setError(undefined); }} options={[{ value: "add", label: "Set aside" }, { value: "take", label: "Take back" }]} />
+              <AmountField label={mode === "add" ? "Points to set aside" : "Points to take back"} unit="pts" value={amount} onChangeText={(text) => { setAmount(text); setError(undefined); }} error={error}
+                hint={mode === "add" ? (canAdd ? `You can set aside up to ${formatPts(canAdd)} right now.` : free <= 0 ? "No free points right now. Finish a task to earn more." : "") : `${formatPts(goal.allocated_minor)} is set aside for this goal.`} />
+              {quick.length ? (
+                <View style={styles.quick}>
+                  {quick.map((value) => <Button key={value} title={value === canAdd && mode === "add" ? `All ${formatPts(value)}` : value === goal.allocated_minor && mode === "take" ? `All ${formatPts(value)}` : formatPts(value)} compact variant="secondary" onPress={() => setAmount(String(value / 100))} />)}
+                </View>
+              ) : null}
+              <Button title={mode === "add" ? "Set aside" : "Take back"} onPress={move} loading={busy} disabled={mode === "add" && canAdd <= 0} />
             </View>
-            <AmountField label={mode === "add" ? "Points to set aside" : "Points to take back"} unit="pts" value={amount} onChangeText={(text) => { setAmount(text); setError(undefined); }} error={error}
-              hint={mode === "add" ? (canAdd ? `You can set aside up to ${formatPts(canAdd)} right now.` : free <= 0 ? "No free points right now. Finish a task to earn more." : "") : `${formatPts(goal.allocated_minor)} is set aside for this goal.`} />
-            {quick.length ? (
-              <View style={styles.quick}>
-                {quick.map((value) => <Button key={value} title={value === canAdd && mode === "add" ? `All ${formatPts(value)}` : value === goal.allocated_minor && mode === "take" ? `All ${formatPts(value)}` : formatPts(value)} compact variant="secondary" onPress={() => setAmount(String(value / 100))} />)}
-              </View>
-            ) : null}
-            <Button title={mode === "add" ? "Set aside" : "Take back"} onPress={move} loading={busy} disabled={mode === "add" && canAdd <= 0} />
-          </View>
+          </Section>
         ) : null}
 
-        <Divider />
-        <View style={{ gap: spacing.sm }}>
-          <Text style={t.heading} accessibilityRole="header">History</Text>
-          {history.length ? history.map((item) => (
-            <View key={item.id} style={styles.historyRow} accessible accessibilityLabel={`${item.allocation_type === "allocate" ? "Set aside" : "Took back"} ${formatPts(item.amount_minor)} on ${new Date(item.created_at).toLocaleDateString("en-PH")}`}>
-              <Text style={[t.body, { flex: 1 }]}>{item.allocation_type === "allocate" ? "Set aside" : "Took back"}</Text>
-              <Text style={t.caption}>{new Date(item.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</Text>
-              <Text style={[styles.historyAmount, item.allocation_type === "withdraw" && { color: colors.muted }]}>{item.allocation_type === "allocate" ? "+" : "−"}{formatPts(item.amount_minor)}</Text>
+        <Section title="History">
+          {history.length ? history.map((item, index) => (
+            <View key={item.id}>
+              {index ? <Divider /> : null}
+              <View style={styles.historyRow} accessible accessibilityLabel={`${item.allocation_type === "allocate" ? "Set aside" : "Took back"} ${formatPts(item.amount_minor)} on ${new Date(item.created_at).toLocaleDateString("en-PH")}`}>
+                <Text style={[t.body, { flex: 1 }]}>{item.allocation_type === "allocate" ? "Set aside" : "Took back"}</Text>
+                <Text style={t.caption}>{new Date(item.created_at).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</Text>
+                <Text style={[styles.historyAmount, item.allocation_type === "withdraw" && { color: colors.muted }]}>{item.allocation_type === "allocate" ? "+" : "−"}{formatPts(item.amount_minor)}</Text>
+              </View>
             </View>
           )) : <Text style={t.caption}>Nothing set aside yet. Every little bit counts.</Text>}
-        </View>
+        </Section>
 
-        <View style={styles.footerActions}>
-          {active && !goal.featured ? <LinkButton label="Feature on Money" onPress={async () => { await setFeaturedGoal(goal.id); feedback.show({ title: "Featured" }); reload(); }} /> : null}
-          {active ? <LinkButton label="Edit goal" onPress={() => setEditing(true)} /> : null}
-          <Button title="Delete goal" icon="trash" variant="danger" compact onPress={confirmDelete} />
-        </View>
-        <Text style={t.caption}>Points are planning values in START, not real savings in a bank.</Text>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Section title="Manage">
+          {active && !goal.featured ? <><Row title="Feature on Money" subtitle="Show this goal's progress on the Money tab" onPress={async () => { try { await setFeaturedGoal(goal.id); feedback.show({ title: "Featured on Money" }); reload(); } catch (e) { feedback.show({ title: "Couldn't feature this goal", message: errorMessage(e), tone: "warning" }); } }} /><Divider /></> : null}
+          {active ? <><Row title="Edit goal" subtitle="Name, target, note or date" onPress={() => setEditing(true)} /><Divider /></> : null}
+          <Button title="Delete goal" icon="trash" variant="danger" compact onPress={confirmDelete} style={{ marginTop: spacing.md }} />
+        </Section>
+        <Text style={[t.caption, { paddingHorizontal: spacing.xs }]}>Points are planning values in START, not real savings in a bank.</Text>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.cream },
-  content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxxl },
   hero: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  title: { fontFamily: fonts.pixelBold, fontSize: 24, lineHeight: 30, color: colors.ink },
-  figures: { flexDirection: "row", gap: spacing.md },
-  ready: { gap: spacing.sm, padding: spacing.lg, backgroundColor: colors.blushSoft, borderRadius: radii.md },
-  move: { gap: spacing.md },
-  tabs: { flexDirection: "row", borderRadius: radii.sm, borderWidth: 1.5, borderColor: colors.line, overflow: "hidden", alignSelf: "flex-start" },
-  tab: { paddingHorizontal: spacing.lg, minHeight: 40, justifyContent: "center" },
-  tabOn: { backgroundColor: colors.roseStrong },
-  tabText: { fontFamily: fonts.pixel, fontSize: 14, color: colors.wine },
+  title: { fontWeight: "700", fontSize: 24, lineHeight: 30, color: colors.ink },
   quick: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
-  historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 40 },
-  historyAmount: { fontFamily: fonts.pixelBold, fontSize: 14, color: colors.roseText, minWidth: 70, textAlign: "right" },
-  footerActions: { gap: spacing.sm, alignItems: "flex-start" },
+  historyRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: 48 },
+  historyAmount: { ...t.points, minWidth: 70, textAlign: "right" },
 });

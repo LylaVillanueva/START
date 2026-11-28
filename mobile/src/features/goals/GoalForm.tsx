@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Text } from "react-native";
-import { FormScreen } from "../../components/layout";
+import { FormGroup, FormScreen } from "../../components/layout";
 import { Button } from "../../components/Button";
 import { AmountField, DateField, TextField, ToggleRow } from "../../components/fields";
 import { parseAmountText } from "../money/validation";
@@ -38,11 +38,15 @@ export function GoalForm({ initial, submitLabel, onSubmit, extraActions }: { ini
 
   return (
     <FormScreen footer={<><Button title={submitLabel} onPress={submit} loading={saving} />{extraActions}</>}>
+      <FormGroup>
       <TextField label="What are you saving for?" large value={title} onChangeText={touch(setTitle)} placeholder="e.g. New running shoes" autoFocus={!initial?.title} maxLength={80} error={errors.title} />
       <AmountField label="Points needed" unit="pts" value={target} onChangeText={touch(setTarget)} error={errors.target} hint="1 point = ₱1 in START's planning. Use the price as a guide." />
       <TextField label="Why it matters" optional multiline value={description} onChangeText={touch(setDescription)} placeholder="A note to your future self." maxLength={300} />
+      </FormGroup>
+      <FormGroup title="Timing">
       <ToggleRow title="Aim for a date" description="Optional. Just a gentle marker — nothing happens if you miss it." value={hasDate} onValueChange={touch(setHasDate)} />
       {hasDate ? <DateField label="Target date" value={targetDate} onChange={touch(setTargetDate)} /> : null}
+      </FormGroup>
       <Text style={t.caption}>Setting points aside doesn't spend them. They stay in your balance, earmarked for this goal, until you say you got it.</Text>
     </FormScreen>
   );

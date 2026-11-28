@@ -1,0 +1,96 @@
+import type { ReactNode } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Polygon, Rect, Stop } from "react-native-svg";
+import { colors, radii, spacing, type as t } from "../theme";
+
+export type PocketScene = "plan" | "money" | "ask" | "ideas" | "you";
+
+/** A small illustrated pocket world that gives the START screens the same companion-led identity. */
+export function PocketWorld({ scene }: { scene: PocketScene }) {
+  const meadow = scene === "money" ? "#CED89B" : "#D7E7AB";
+  const hill = scene === "ideas" ? "#F6C5D3" : "#AFC986";
+  const skyStart = scene === "ask" ? "#DBD1F6" : "#D4D2F4";
+  return (
+    <Svg width="100%" height="100%" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Defs>
+        <LinearGradient id={`sky-${scene}`} x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor={skyStart} /><Stop offset="1" stopColor="#FFE2E1" />
+        </LinearGradient>
+      </Defs>
+      <Rect width="400" height="150" fill={`url(#sky-${scene})`} />
+      <Circle cx="335" cy="29" r="18" fill="#FFF5D8" opacity="0.85" />
+      <Path d="M0 48c16-1 14-17 30-17 10 0 14 8 23 9 9 1 13-7 21-7 12 0 15 13 28 14v18H0z" fill="#FFECEF" opacity=".9" />
+      <Path d="M122 32c10-1 10-12 20-12s11 8 19 8 11-7 18-7 11 8 20 9v13h-77z" fill="#FFF3F0" opacity=".8" />
+      <Path d="M0 111c36-18 60-12 94-5 42 9 70-7 109-13 41-6 70 10 103 10 34 0 58-14 94-13v60H0z" fill={meadow} />
+      <Path d="M0 129c49-17 86-8 132-5 45 4 75-10 119-9 55 1 84 20 149 6v29H0z" fill={hill} />
+      <Path d="M285 54l36-25 41 25v49h-77z" fill="#FFF2DB" stroke="#642B48" strokeWidth="3" strokeLinejoin="round" />
+      <Path d="M275 56l45-34 51 34z" fill="#E987A4" stroke="#642B48" strokeWidth="3" strokeLinejoin="round" />
+      <Path d="M313 73h18v30h-18z" fill="#B55A6F" stroke="#642B48" strokeWidth="2" />
+      <Path d="M293 65h12v12h-12zM340 65h12v12h-12z" fill="#C8D5EC" stroke="#642B48" strokeWidth="2" />
+      <Path d="M322 23V7" stroke="#642B48" strokeWidth="3" />
+      <Path d="M323 8h20l-6 7 6 7h-20z" fill="#E95D83" stroke="#642B48" strokeWidth="2" strokeLinejoin="round" />
+      <G opacity=".95">
+        <Path d="M55 115V76" stroke="#6B8051" strokeWidth="4" />
+        <Circle cx="55" cy="70" r="23" fill="#F3A8C4" stroke="#A84F79" strokeWidth="2" />
+        <Circle cx="39" cy="78" r="15" fill="#F8C4D6" /><Circle cx="69" cy="79" r="16" fill="#E996B8" />
+        <Circle cx="48" cy="65" r="3" fill="#FFF2D9" /><Circle cx="64" cy="72" r="3" fill="#FFF2D9" />
+      </G>
+      <Path d="M90 104v-18m0 9-8-7m8 13 8-8M181 111V91m0 8-8-7m8 13 8-8" stroke="#718A55" strokeWidth="3" strokeLinecap="round" />
+      <G transform="translate(198 19)">
+        {/* Curled, striped tail gives the little traveler a clear cat silhouette. */}
+        <Path d="M48 122C22 131 7 113 17 97c7-11 22-9 24 2" fill="none" stroke="#54233F" strokeWidth="12" strokeLinecap="round" />
+        <Path d="M48 122C22 131 7 113 17 97c7-11 22-9 24 2" fill="none" stroke="#F0C4B5" strokeWidth="6" strokeLinecap="round" />
+        {/* Little star backpack */}
+        <Path d="M30 79c-14 1-21 11-18 27l7 19h24l8-19c4-13-5-27-21-27z" fill="#B86C7A" stroke="#54233F" strokeWidth="3" />
+        <Path d="m31 91 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#FFD77A" stroke="#54233F" strokeWidth="2" strokeLinejoin="round" />
+        {/* Feet and body */}
+        <Ellipse cx="70" cy="119" rx="35" ry="19" fill="#FFF3E9" stroke="#54233F" strokeWidth="3" />
+        <Path d="M45 107c-1-13 10-24 26-24 18 0 31 13 30 30-1 10-10 17-25 17H59c-11-2-16-11-14-23z" fill="#FFF4E8" stroke="#54233F" strokeWidth="3" />
+        <Ellipse cx="57" cy="126" rx="13" ry="8" fill="#FFF5EC" stroke="#54233F" strokeWidth="2.5" />
+        <Ellipse cx="87" cy="126" rx="13" ry="8" fill="#FFF5EC" stroke="#54233F" strokeWidth="2.5" />
+        {/* Ears and head */}
+        <Path d="m40 53 2-32 29 21 25-1 27-21 4 34c1 27-18 43-44 43S39 80 40 53z" fill="#FFF5EC" stroke="#54233F" strokeWidth="3" strokeLinejoin="round" />
+        <Path d="m49 42 1-17 15 17zM111 42l16-17 1 17z" fill="#F4A9BE" stroke="#54233F" strokeWidth="1.5" strokeLinejoin="round" />
+        {/* Pilot goggles sit above the face so the cat's eyes and muzzle stay visible. */}
+        <Path d="M46 42c8-8 19-8 28-2l-1 12c-8 5-19 4-25-1zM84 40c9-7 19-6 27 1l-2 11c-7 5-18 6-26 0z" fill="#D4B994" stroke="#54233F" strokeWidth="3" />
+        <Path d="M74 43c4-2 8-2 12 0" fill="none" stroke="#54233F" strokeWidth="3" />
+        <Path d="M52 43c6-3 13-3 18 0M90 42c6-3 12-2 17 1" stroke="#FFF9E8" strokeWidth="2" opacity=".9" />
+        {/* Cat eyes, triangular nose, muzzle and whiskers. */}
+        <Path d="M61 69q5-7 10 0M96 69q5-7 10 0" fill="none" stroke="#54233F" strokeWidth="3.5" strokeLinecap="round" />
+        <Path d="m77 78 6-4 6 4-6 5z" fill="#54233F" />
+        <Path d="M83 83c-4 5-8 5-11 2m11-2c4 5 8 5 11 2" fill="none" stroke="#54233F" strokeWidth="2.5" strokeLinecap="round" />
+        <Path d="m71 79-15-4m15 8-16 2m41-6 15-4m-15 8 16 2" fill="none" stroke="#54233F" strokeWidth="1.8" strokeLinecap="round" />
+        <Ellipse cx="53" cy="77" rx="6" ry="3" fill="#F3A0A7" opacity=".75" /><Ellipse cx="113" cy="77" rx="6" ry="3" fill="#F3A0A7" opacity=".75" />
+        {/* Pink scarf */}
+        <Path d="M49 92q31 12 66 0l-4 12q-31 13-58 0z" fill="#F07E9B" stroke="#54233F" strokeWidth="2.5" />
+        <Path d="m100 101 10 5-7 14-8-5z" fill="#E66B8B" stroke="#54233F" strokeWidth="2" />
+      </G>
+      <Path d="m229 40 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z" fill="#FFF4C8" stroke="#B85E85" strokeWidth="1.5" />
+      <Path d="m160 59 2 5 5 1-4 3 1 5-4-3-5 3 1-5-4-3 5-1z" fill="#FFF4C8" />
+    </Svg>
+  );
+}
+
+export function PocketHero({ scene, title, kicker, subtitle, trailing, compact = false }: { scene: PocketScene; title: string; kicker?: string; subtitle?: string; trailing?: ReactNode; compact?: boolean }) {
+  return (
+    <View style={[styles.hero, compact && styles.heroCompact]}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}><PocketWorld scene={scene} /></View>
+      <View style={styles.copy}>
+        {kicker ? <Text style={styles.kicker}>{kicker}</Text> : null}
+        <Text style={[t.title, styles.title]} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
+        {subtitle ? <Text style={styles.subtitle} numberOfLines={2}>{subtitle}</Text> : null}
+      </View>
+      {trailing ? <View style={styles.trailing}>{trailing}</View> : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  hero: { minHeight: 142, borderRadius: radii.lg, overflow: "hidden", justifyContent: "flex-end", padding: spacing.lg, backgroundColor: "#EAD8EF", borderWidth: 1, borderColor: colors.line, marginBottom: spacing.sm },
+  heroCompact: { minHeight: 118, padding: spacing.md, marginBottom: 0 },
+  copy: { maxWidth: "52%", gap: 4 },
+  kicker: { color: colors.wine, fontWeight: "700", fontSize: 12, letterSpacing: 0.6, textTransform: "uppercase" },
+  title: { color: colors.wine, fontSize: 24, lineHeight: 31, textShadowColor: "#FFF6EE", textShadowOffset: { width: 2, height: 2 }, textShadowRadius: 0 },
+  subtitle: { color: colors.ink, fontSize: 14, lineHeight: 19, maxWidth: 220 },
+  trailing: { position: "absolute", top: spacing.sm, right: spacing.sm },
+});

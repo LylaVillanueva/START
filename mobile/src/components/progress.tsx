@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import Svg, { Circle, Path } from "react-native-svg";
-import { colors, fonts, motion } from "../theme";
+import { colors, motion } from "../theme";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -53,7 +53,32 @@ export function BrandStar({ size = 48 }: { size?: number }) {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  label: { fontFamily: fonts.display, color: colors.roseText },
+  label: { fontWeight: "800", color: colors.roseText, fontVariant: ["tabular-nums"] },
   track: { width: "100%", backgroundColor: colors.blushSoft, borderRadius: 2, overflow: "hidden" },
   fill: { height: "100%", borderRadius: 2 },
+});
+
+/**
+ * Pixel progress for counted things (tasks done today): one block per item, up to 10.
+ * Above 10 items each block stands for a share. Done blocks are filled rose with a dark edge;
+ * open blocks are outlined (≥ 3:1), so the state doesn't rely on colour. The numbers are
+ * always written next to it by the caller.
+ */
+export function PixelProgress({ done, total, accessibilityLabel }: { done: number; total: number; accessibilityLabel: string }) {
+  const blocks = total <= 10 ? Math.max(total, 1) : 10;
+  const filled = total ? (total <= 10 ? done : Math.round((done / total) * 10)) : 0;
+  return (
+    <View style={pixelStyles.row} accessible accessibilityRole="progressbar" accessibilityLabel={accessibilityLabel} accessibilityValue={{ min: 0, max: total || 1, now: done }}>
+      {Array.from({ length: blocks }, (_, index) => (
+        <View key={index} style={[pixelStyles.block, index < filled ? pixelStyles.blockDone : pixelStyles.blockOpen]} />
+      ))}
+    </View>
+  );
+}
+
+const pixelStyles = StyleSheet.create({
+  row: { flexDirection: "row", gap: 4, flexWrap: "nowrap" },
+  block: { flex: 1, maxWidth: 34, height: 14, borderRadius: 2 },
+  blockDone: { backgroundColor: colors.rose, borderBottomWidth: 3, borderBottomColor: colors.roseStrong },
+  blockOpen: { backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.outline },
 });

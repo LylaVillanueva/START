@@ -1,26 +1,32 @@
 import "../global.css";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { Silkscreen_400Regular, Silkscreen_700Bold } from "@expo-google-fonts/silkscreen";
-import { PixelifySans_400Regular, PixelifySans_500Medium, PixelifySans_600SemiBold, PixelifySans_700Bold } from "@expo-google-fonts/pixelify-sans";
 import { initializeDatabase } from "../src/database/client";
 import { ensureTrophiesSynced } from "../src/database/repositories/trophy-repository";
 import { getBooleanSetting, SETTINGS } from "../src/database/repositories/settings-repository";
 import { FeedbackHost } from "../src/components/FeedbackHost";
+import { LOADING_MIN_MS, LoadingScreen } from "../src/components/LoadingScreen";
 import { useHapticsPreference } from "../src/lib/haptics";
 import { useAppState } from "../src/lib/app-state";
-import { colors, fonts } from "../src/theme";
+import { colors, spacing } from "../src/theme";
 
 export default function RootLayout() {
-  const [fontsLoaded, fontError] = useFonts({ Silkscreen_400Regular, Silkscreen_700Bold, PixelifySans_400Regular, PixelifySans_500Medium, PixelifySans_600SemiBold, PixelifySans_700Bold });
+  const [fontsLoaded, fontError] = useFonts({ Silkscreen_400Regular, Silkscreen_700Bold });
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // The loading screen stays up briefly even when data opens instantly, so Starty's hello isn't a flash.
+  const [shownLongEnough, setShownLongEnough] = useState(false);
+  useEffect(() => { const timer = setTimeout(() => setShownLongEnough(true), LOADING_MIN_MS); return () => clearTimeout(timer); }, []);
 
   useEffect(() => {
     (async () => {
+      if (process.env.EXPO_OS === "web" && (typeof SharedArrayBuffer === "undefined" || !globalThis.crossOriginIsolated)) {
+        throw new Error("START's local database needs a secure, cross-origin isolated connection. Use the HTTPS Pages address and check that the COOP and COEP response headers are enabled. Your saved records have not been deleted.");
+      }
       await initializeDatabase();
       await ensureTrophiesSynced();
       useHapticsPreference.getState().setEnabled(await getBooleanSetting(SETTINGS.hapticsEnabled, true));
@@ -30,7 +36,7 @@ export default function RootLayout() {
   }, []);
 
   // Fonts failing to load is not fatal: START falls back to system fonts.
-  if (!ready || (!fontsLoaded && !fontError)) {
+  if (error || !ready || !shownLongEnough || (!fontsLoaded && !fontError)) {
     return (
       <View style={styles.boot}>
         <StatusBar style="dark" />
@@ -40,7 +46,9 @@ export default function RootLayout() {
             <Text style={styles.errorBody}>{error}</Text>
             <Text style={styles.errorBody}>Nothing has been deleted. Close START and open it again. If this keeps happening, check that your phone has free storage.</Text>
           </View>
-        ) : <ActivityIndicator color={colors.rose} size="large" accessibilityLabel="Opening START" />}
+        ) : (
+          <LoadingScreen />
+        )}
       </View>
     );
   }
@@ -53,7 +61,7 @@ export default function RootLayout() {
           headerStyle: { backgroundColor: colors.cream },
           headerShadowVisible: false,
           headerTintColor: colors.wine,
-          headerTitleStyle: { fontFamily: fontsLoaded ? fonts.pixelBold : undefined, color: colors.ink },
+          headerTitleStyle: { fontWeight: "700", color: colors.ink },
           headerBackButtonDisplayMode: "minimal",
           contentStyle: { backgroundColor: colors.cream },
           animation: "slide_from_right",
@@ -71,8 +79,8 @@ export default function RootLayout() {
         <Stack.Screen name="goals/index" options={{ title: "Savings goals" }} />
         <Stack.Screen name="goals/new" options={{ title: "New goal", presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="goals/[id]" options={{ title: "Goal" }} />
-        <Stack.Screen name="ideas/new" options={{ title: "", presentation: "modal", animation: "slide_from_bottom" }} />
-        <Stack.Screen name="ideas/[id]" options={{ title: "" }} />
+        <Stack.Screen name="ideas/new" options={{ title: "New idea", presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="ideas/[id]" options={{ title: "Idea" }} />
         <Stack.Screen name="trophies" options={{ title: "Trophies" }} />
         <Stack.Screen name="points" options={{ title: "Points history" }} />
         <Stack.Screen name="backup" options={{ title: "Backup & restore" }} />
@@ -83,7 +91,7 @@ export default function RootLayout() {
 }
 
 const styles = StyleSheet.create({
-  boot: { flex: 1, backgroundColor: colors.cream, alignItems: "center", justifyContent: "center", padding: 28 },
+  boot: { flex: 1, backgroundColor: colors.cream, alignItems: "center", justifyContent: "center", padding: spacing.xl },
   errorTitle: { fontSize: 18, fontWeight: "700", color: colors.wine, textAlign: "center" },
   errorBody: { fontSize: 15, lineHeight: 22, color: colors.ink, textAlign: "center" },
 });

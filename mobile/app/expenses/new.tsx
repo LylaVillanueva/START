@@ -23,7 +23,8 @@ export default function NewExpenseScreen() {
       submitLabel="Save purchase"
       onSubmit={async (values) => {
         const result = await createExpense(values);
-        await Promise.all([setSetting(SETTINGS.lastCategoryId, values.categoryId), setSetting(SETTINGS.lastPaymentMethodId, values.paymentMethodId)]);
+        // Remembering the last choices is a convenience: if it fails, the saved purchase must not be reported as failed.
+        await Promise.all([setSetting(SETTINGS.lastCategoryId, values.categoryId), setSetting(SETTINGS.lastPaymentMethodId, values.paymentMethodId)]).catch(() => undefined);
         haptic.success();
         feedback.show({ title: `Saved · ${formatPeso(Math.round(values.amount * 100))}`, message: result.deductedMinor ? `${formatPts(result.deductedMinor)} came off your points.` : "Counted in your budget only.", action: { label: "Calendar", href: "/spending" } });
         router.back();

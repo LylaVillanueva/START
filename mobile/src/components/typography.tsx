@@ -6,8 +6,8 @@ type Variant = keyof typeof typeScale;
 type Props = PropsWithChildren<TextProps & { style?: StyleProp<TextStyle> }>;
 
 /**
- * Pixel display/title text caps font scaling so layouts survive large text settings;
- * body copy scales freely with the system setting.
+ * The pixel title caps font scaling so it never breaks layouts; system-font text
+ * scales with the phone's text-size setting (with a generous cap on large numbers).
  */
 function make(variant: Variant, defaults: Partial<TextProps> = {}) {
   return function StyledText({ style, children, ...rest }: Props) {
@@ -15,13 +15,14 @@ function make(variant: Variant, defaults: Partial<TextProps> = {}) {
   };
 }
 
-export const Display = make("display", { maxFontSizeMultiplier: 1.3, accessibilityRole: "text" });
-export const Title = make("title", { maxFontSizeMultiplier: 1.4, accessibilityRole: "header" });
-export const Heading = make("heading", { maxFontSizeMultiplier: 1.6, accessibilityRole: "header" });
-export const Subheading = make("subheading", { maxFontSizeMultiplier: 1.8 });
-export const Label = make("label", { maxFontSizeMultiplier: 1.8 });
-export const Overline = make("overline", { maxFontSizeMultiplier: 1.6 });
+export const Title = make("title", { maxFontSizeMultiplier: 1.3, accessibilityRole: "header" });
+export const Display = make("display", { maxFontSizeMultiplier: 1.5 });
+export const Heading = make("heading", { accessibilityRole: "header" });
+export const Subheading = make("subheading");
+export const SectionLabel = make("section", { accessibilityRole: "header", maxFontSizeMultiplier: 1.8 });
+export const Label = make("label");
+export const Overline = make("overline", { maxFontSizeMultiplier: 1.8 });
 export const Body = make("body");
 export const BodyStrong = make("bodyStrong");
 export const Caption = make("caption");
-export const NumberText = make("number", { maxFontSizeMultiplier: 1.6 });
+export const NumberText = make("number", { maxFontSizeMultiplier: 1.8 });

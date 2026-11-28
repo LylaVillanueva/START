@@ -6,7 +6,6 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "plugins": [
       "expo-router",
       "expo-sqlite",
@@ -26,12 +25,22 @@
       "expo-font"
     ],
     "android": {
-      "package": "com.startplanner.app",
-      "edgeToEdgeEnabled": true
+      "package": "com.startplanner.app"
     },
     "ios": {
       "bundleIdentifier": "com.startplanner.app",
       "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "name": "START",
+      "shortName": "START",
+      "description": "Plans, money, ideas, and progress in one pocket companion.",
+      "themeColor": "#fff7f0",
+      "display": "standalone",
+      "scope": "/",
+      "favicon": "./public/favicon.png"
     }
   }
 }

@@ -7,6 +7,8 @@ export const SETTINGS = {
   socialDeductPoints: "social_deduct_points",
   lastCategoryId: "last_category_id",
   lastPaymentMethodId: "last_payment_method_id",
+  profilePhotoUri: "profile_photo_uri",
+  lastBackupAt: "last_backup_at",
 } as const;
 
 export async function getSetting(key: string, fallback: string): Promise<string> {

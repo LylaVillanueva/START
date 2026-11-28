@@ -2,12 +2,22 @@
 
 This repository contains two separate implementations:
 
-- **Mobile app in development:** Android-first Expo application in [`mobile/`](mobile/README.md). It covers planning, points, spending and budgets, savings goals, ideas, trophies, the Ask START guide, and backup and restore.
+- **Mobile and installable web app:** Android-first Expo application in [`mobile/`](mobile/README.md). It covers planning, points, spending and budgets, savings goals, ideas, trophies, the Ask START guide, and backup and restore. The web/PWA build reuses the same screens and local-first data rules.
 - **Legacy browser app:** the standalone `index.html` application described below. Its data is stored in that browser and is not shared with the mobile app.
 
 ## Mobile development
 
-See [`mobile/README.md`](mobile/README.md) for prerequisites, setup, build instructions, and the current implementation status. The mobile project is not yet release-ready; its status page lists unfinished features and unverified build/test steps.
+See [`mobile/README.md`](mobile/README.md) for setup and build commands. The web deployment and storage model are documented in [`mobile/docs/DEPLOYMENT.md`](mobile/docs/DEPLOYMENT.md), [`mobile/docs/PWA_ARCHITECTURE.md`](mobile/docs/PWA_ARCHITECTURE.md), [`mobile/docs/DATA_STORAGE.md`](mobile/docs/DATA_STORAGE.md), and [`mobile/docs/BACKUP_AND_RESTORE.md`](mobile/docs/BACKUP_AND_RESTORE.md). The web export, type check, and tests pass locally; Cloudflare Pages and iPhone install/offline behavior still need device/deployment verification before release.
+
+### Build the web app
+
+```sh
+cd mobile
+npm ci
+npm run build:web
+```
+
+The Cloudflare Pages output is `mobile/dist`. The project is not deployed or connected to GitHub yet.
 
 ---
 

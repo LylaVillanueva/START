@@ -123,7 +123,7 @@ export function TrophyArt({ id, size = 64, locked = false }: { id: string; size?
   const art = TROPHY_SPRITES[id] ?? fallback;
   const palette = locked ? Object.fromEntries(Object.keys(art.palette).map((key) => [key, colors.lineStrong])) : art.palette;
   return (
-    <View style={{ width: size * 1.5, height: size * 1.5, alignItems: "center", justifyContent: "center", backgroundColor: locked ? colors.blushSoft : art.tint, borderRadius: 8 }} accessible={false}>
+    <View style={{ width: size * 1.5, height: size * 1.5, alignItems: "center", justifyContent: "center", backgroundColor: locked ? colors.blushSoft : art.tint, borderRadius: 8 }} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <PixelSprite sprite={art.sprite} size={size} palette={palette} />
     </View>
   );

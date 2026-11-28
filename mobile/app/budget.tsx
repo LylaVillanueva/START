@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { IconButton, Button } from "../src/components/Button";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { CalendarNav } from "../src/components/CalendarNav";
+import { Button } from "../src/components/Button";
 import { AmountField, ToggleRow } from "../src/components/fields";
-import { Divider } from "../src/components/layout";
+import { Card, Divider, Section, FormScreen } from "../src/components/layout";
 import { Icon } from "../src/components/pixel";
 import { BudgetMeter } from "../src/features/money/components";
 import { copyPreviousMonthBudget, getBudgetOverview, hasPreviousMonthBudget, setCategoryLimit, setMonthlyBudget, type CategoryBudget } from "../src/database/repositories/budget-repository";
@@ -13,7 +14,7 @@ import { formatMonth, localDateKey, monthOf, shiftMonth } from "../src/lib/dates
 import { useFocusData } from "../src/lib/hooks";
 import { errorMessage, feedback } from "../src/lib/feedback";
 import { haptic } from "../src/lib/haptics";
-import { colors, fonts, radii, spacing, type as t } from "../src/theme";
+import { colors, radii, spacing, type as t } from "../src/theme";
 
 /** Converts typed text to minor units; empty text means "no limit". Returns undefined when invalid. */
 function toMinorOrNull(text: string): number | null | undefined {
@@ -76,51 +77,38 @@ export default function BudgetScreen() {
   const isEmpty = data && data.overview.total.state === "unset" && !data.overview.categories.some((c) => c.status.limitMinor);
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.cream }} behavior={Platform.OS === "ios" ? "padding" : undefined} keyboardVerticalOffset={90}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.monthNav}>
-          <IconButton icon="chevronLeft" label="Previous month" onPress={() => setMonth(shiftMonth(month, -1))} />
-          <Text style={styles.month} accessibilityRole="header" accessibilityLiveRegion="polite">{formatMonth(month)}</Text>
-          <IconButton icon="chevronRight" label="Next month" onPress={() => setMonth(shiftMonth(month, 1))} />
-        </View>
+    <FormScreen gap={spacing.lg}>
+        <CalendarNav title={formatMonth(month)} onPrevious={() => setMonth(shiftMonth(month, -1))} onNext={() => setMonth(shiftMonth(month, 1))} />
 
         {isEmpty && data?.canCopy ? (
-          <View style={styles.copy}>
+          <Card tint style={{ gap: spacing.sm }}>
             <Text style={t.body}>Start from {formatMonth(shiftMonth(month, -1))}'s plan? You can adjust anything after.</Text>
             <Button title="Copy last month's plan" compact onPress={copyPrevious} />
-          </View>
+          </Card>
         ) : null}
 
-        <View style={{ gap: spacing.sm }}>
+        <Section title="Monthly budget">
+          <View style={{ gap: spacing.md }}>
           <AmountField label="Total you plan to spend this month" value={amount} onChangeText={(text) => { setAmount(text); setError(undefined); }} error={error} hint="This is real money you expect to spend. Leave empty for no monthly budget." onSubmitEditing={saveBudget} />
           <Button title="Save monthly budget" onPress={saveBudget} />
           {data && data.overview.total.state !== "unset" ? <BudgetMeter name="This month so far" status={data.overview.total} /> : null}
-        </View>
+          </View>
+        </Section>
 
-        <Divider />
-
-        <View style={{ gap: spacing.xs }}>
-          <Text style={t.heading} accessibilityRole="header">Categories</Text>
-          <Text style={t.caption}>Set optional limits and choose which purchases also come off your points. Tap a category to change it.</Text>
-        </View>
-        <View>
+        <Section title="Categories" flush>
+          <Text style={[t.caption, { paddingTop: spacing.sm }]}>Set optional limits and choose which purchases also come off your points. Tap a category to change it.</Text>
           {data?.overview.categories.map((category, index) => (
             <View key={category.id}>
               {index ? <Divider /> : null}
               <CategoryEditor month={month} category={category} onSaved={reload} />
             </View>
           ))}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </Section>
+    </FormScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.xl, paddingBottom: spacing.xxxl },
-  monthNav: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  month: { fontFamily: fonts.pixelBold, fontSize: 18, color: colors.ink },
-  copy: { gap: spacing.sm, backgroundColor: colors.blushSoft, padding: spacing.lg, borderRadius: radii.md },
   catHead: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  catBody: { gap: spacing.md, paddingBottom: spacing.lg, paddingLeft: spacing.sm, borderLeftWidth: 3, borderLeftColor: colors.blush, marginBottom: spacing.sm },
+  catBody: { gap: spacing.md, padding: spacing.md, marginBottom: spacing.md, borderRadius: radii.md, backgroundColor: colors.blushSoft },
 });

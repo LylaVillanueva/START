@@ -1,25 +1,28 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, LinearTransition, useReducedMotion } from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { TabScreen, EmptyState, Section } from "../../src/components/layout";
+import { Card, Columns, Divider, TabScreen, EmptyState, Section } from "../../src/components/layout";
 import { Button } from "../../src/components/Button";
 import { Icon } from "../../src/components/pixel";
-import { ProgressRing } from "../../src/components/progress";
-import { ART } from "../../src/components/illustrations";
-import { QuickAdd, TaskRow, WeekStrip } from "../../src/features/plan/components";
 import { SocialTimer } from "../../src/features/timer/SocialTimer";
+import { PixelProgress } from "../../src/components/progress";
+import { QuickAdd, TaskRow, WeekStrip } from "../../src/features/plan/components";
 import { createTask, listTasksForDate, listUpcomingTasks, setTaskCompleted, taskCountsBetween, type TaskRecord } from "../../src/database/repositories/task-repository";
 import { getPointBreakdown } from "../../src/database/repositories/goal-repository";
-import { getProfile } from "../../src/database/repositories/settings-repository";
+import { addDailyTasksFor, listDailyTasks } from "../../src/database/repositories/daily-task-repository";
+import { dailyIdOf, dueOn } from "../../src/features/plan/daily-tasks";
+import { getProfile, getSetting, setSetting } from "../../src/database/repositories/settings-repository";
+import { daysBetween, planLine, taskCheer } from "../../src/features/companion/lines";
 import { formatPts } from "../../src/features/points/points-engine";
 import { formatDay, greetingFor, localDateKey, relativeDayLabel, weekOf } from "../../src/lib/dates";
 import { useFocusData } from "../../src/lib/hooks";
 import { errorMessage, feedback } from "../../src/lib/feedback";
 import { haptic } from "../../src/lib/haptics";
-import { colors, fonts, radii, spacing, type as t } from "../../src/theme";
+import { colors, spacing, type as t } from "../../src/theme";
 
-const DONE_LINES = ["One more thing done.", "Nice. That counts.", "Checked off.", "Done and done."];
+/** UI-only memory for Starty's greeting; not part of any points or money rule. */
+const LAST_SEEN_KEY = "companion_last_seen_date";
 
 export default function PlanScreen() {
   const router = useRouter();
@@ -29,12 +32,21 @@ export default function PlanScreen() {
   const today = localDateKey();
   const isToday = selected === today;
 
+  // Days since START was last opened, read once per visit, only to say "welcome back" kindly.
+  const daysAway = useRef<number | null>(null);
   const { data, error, reload } = useFocusData(async () => {
+    if (daysAway.current === null) {
+      const last = await getSetting(LAST_SEEN_KEY, "").catch(() => "");
+      daysAway.current = last ? daysBetween(last, today) : 0;
+      if (last !== today) await setSetting(LAST_SEEN_KEY, today).catch(() => undefined);
+    }
+    // Today's copies of "every day" tasks are added before the list is read.
+    await addDailyTasksFor(today).catch(() => undefined);
     const week = weekOf(selected);
-    const [tasks, counts, points, profile, upcoming] = await Promise.all([
-      listTasksForDate(selected), taskCountsBetween(week[0], week[6]), getPointBreakdown(), getProfile(), isToday ? listUpcomingTasks(today, 3) : Promise.resolve([]),
+    const [tasks, counts, points, profile, upcoming, daily] = await Promise.all([
+      listTasksForDate(selected), taskCountsBetween(week[0], week[6]), getPointBreakdown(), getProfile(), isToday ? listUpcomingTasks(today, 3) : Promise.resolve([]), listDailyTasks(),
     ]);
-    return { tasks, counts, points, profile, upcoming };
+    return { tasks, counts, points, profile, upcoming, daily };
   }, [selected]);
 
   const tasks = data?.tasks ?? [];
@@ -48,15 +60,21 @@ export default function PlanScreen() {
   const dayWord = isToday ? "Today" : relativeDayLabel(selected, today);
   const name = data?.profile.displayName;
 
+  // Ignores repeat taps on a task while its first change is still being saved,
+  // so a double tap can't show a second "+pts" toast for a reward that was only given once.
+  const pending = useRef(new Set<string>());
+
   async function toggle(task: TaskRecord) {
+    if (pending.current.has(task.id)) return;
+    pending.current.add(task.id);
     const completing = !task.completed_at;
     try {
       const unlocked = await setTaskCompleted(task.id, completing);
       if (completing) {
         haptic.success();
-        const allDone = open.length === 1;
-        feedback.show({ title: allDone ? "That's everything for today." : DONE_LINES[done.length % DONE_LINES.length], message: `+${formatPts(task.reward_minor)}` });
-        feedback.celebrate(unlocked);
+        // A new trophy has its own celebration with Starty; otherwise Starty congratulates the task.
+        if (unlocked.length) feedback.celebrate(unlocked);
+        else feedback.cheer(taskCheer(task.title, task.reward_minor, open.length === 1));
       } else {
         haptic.tap();
         feedback.show({ title: "Moved back to your list", message: `${formatPts(task.reward_minor)} returned from your balance.` });
@@ -65,6 +83,8 @@ export default function PlanScreen() {
     } catch (e) {
       haptic.warning();
       feedback.show({ title: "Couldn't update that task", message: errorMessage(e), tone: "warning" });
+    } finally {
+      pending.current.delete(task.id);
     }
   }
 
@@ -80,106 +100,126 @@ export default function PlanScreen() {
   }
 
   const openTask = (task: TaskRecord) => router.push(`/tasks/${task.id}`);
+  const dailyIds = new Set((data?.daily ?? []).map((daily) => daily.id));
+  const repeats = (task: TaskRecord) => dailyIds.has(dailyIdOf(task.id) ?? "");
+  // Future days don't have their daily copies yet; say how many will be added.
+  const dailyLater = selected > today ? dueOn(data?.daily ?? [], selected).length : 0;
   const layout = reduce ? undefined : LinearTransition.duration(220);
   const entering = reduce ? undefined : FadeIn.duration(180);
 
-  const progressLine = !tasks.length ? "Nothing planned yet." : open.length ? `${done.length} of ${tasks.length} done` : "All done.";
+  const progressLine = !tasks.length ? "Nothing planned yet." : open.length ? `${done.length} of ${tasks.length} tasks done · ${pct}%` : `All ${tasks.length} tasks done.`;
+  const companion = data ? planLine({ total: tasks.length, done: done.length, isToday, daysAway: daysAway.current ?? 0 }) : null;
+
+  const group = (label: string, list: TaskRecord[]) => (
+    <View>
+      <Text style={styles.groupLabel}>{label}</Text>
+      {list.map((task, index) => (
+        <Animated.View key={task.id} layout={layout} entering={entering}>
+          {index ? <Divider inset={48} /> : null}
+          <TaskRow task={task} onToggle={toggle} onOpen={openTask} repeats={repeats(task)} />
+        </Animated.View>
+      ))}
+    </View>
+  );
 
   return (
     <TabScreen
-      kicker={formatDay(today, { weekday: "long", month: "short", day: "numeric" }).toUpperCase()}
-      trailing={
-        <Pressable onPress={() => router.push("/you")} accessibilityRole="button" accessibilityLabel="Open your profile" style={styles.avatar}>
-          <Text style={styles.avatarText}>{name ? name[0].toUpperCase() : "★"}</Text>
-        </Pressable>
-      }
+      scene="plan"
+      pose={companion?.pose}
+      kicker={formatDay(today, { weekday: "long", month: "long", day: "numeric" })}
+      title="PLAN"
+      subtitle={`${greetingFor()}${name ? `, ${name}` : ""}.${companion ? ` ${companion.text}` : ""}`}
     >
-      <Text style={styles.greeting} accessibilityRole="header">{greetingFor()}{name ? `, ${name}` : ""}.</Text>
-
-      <WeekStrip selected={selected} onSelect={(key) => { setSelected(key); setShowDone(false); haptic.tap(); }} counts={data?.counts ?? {}} />
-
       {error ? <Text style={styles.error} accessibilityRole="alert">{error}</Text> : null}
 
-      <View style={styles.progress}>
-        <ProgressRing pct={pct} size={104} label={`${pct}%`} accessibilityLabel={`${dayWord}: ${pct} percent of tasks done`} />
-        <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={t.heading}>{progressLine}</Text>
-          {earned ? <Text style={styles.earned}>+{formatPts(earned)} earned {isToday ? "today" : "this day"}</Text> : null}
-          <Pressable onPress={() => router.push("/points")} accessibilityRole="link" accessibilityHint="Opens your points history" hitSlop={6}>
-            <Text style={t.caption}><Text style={styles.balance}>{formatPts(data?.points.availableMinor ?? 0)}</Text> available</Text>
-          </Pressable>
+      <Columns main={<>
+      <Card>
+        <WeekStrip selected={selected} onSelect={(key) => { setSelected(key); setShowDone(false); haptic.tap(); }} counts={data?.counts ?? {}} />
+        <Divider />
+        <View style={styles.progress}>
+          <View style={{ flex: 1, gap: spacing.sm }}>
+            <Text style={t.subheading}>{progressLine}</Text>
+            {tasks.length ? <PixelProgress done={done.length} total={tasks.length} accessibilityLabel={`${dayWord}: ${done.length} of ${tasks.length} tasks done, ${pct} percent`} /> : null}
+            {earned ? <Text style={styles.earned}>+{formatPts(earned)} earned {isToday ? "today" : "this day"}</Text> : <Text style={t.caption}>{isToday ? "Finish a task to earn points." : dayWord}</Text>}
+            <Button title={`${formatPts(data?.points.availableMinor ?? 0)} available`} icon="star" variant="quiet" compact onPress={() => router.push("/points")} accessibilityHint="Opens your points history" style={{ alignSelf: "flex-start", marginTop: 2 }} />
+          </View>
         </View>
-      </View>
+      </Card>
 
       {next ? (
-        <View style={styles.next}>
-          <Text style={t.overline}>UP NEXT</Text>
-          <Text style={styles.nextTitle}>{next.title}</Text>
-          <Text style={t.caption}>{[next.priority ? "Priority" : null, next.scheduled_time ? `at ${next.scheduled_time}` : null, `+${formatPts(next.reward_minor)}`].filter(Boolean).join(" · ")}</Text>
-          {next.description ? <Text style={t.body} numberOfLines={2}>{next.description}</Text> : null}
-          <View style={styles.nextActions}>
-            <Button title="Mark done" icon="check" compact onPress={() => toggle(next)} />
-            <Button title="Details" variant="quiet" compact onPress={() => openTask(next)} />
-          </View>
-        </View>
-      ) : null}
-
-      <View style={{ gap: spacing.md }}>
-        <QuickAdd dayLabel={dayWord} onAdd={quickAdd} onMore={() => router.push({ pathname: "/tasks/new", params: { date: selected } })} />
-
-        {!data ? null : tasks.length === 0 ? (
-          <EmptyState sprite={ART.tasks} title={isToday ? "A fresh start." : `Nothing planned for ${dayWord.toLowerCase()}.`} body="Add one small task above. Finishing it earns points you can put toward goals." />
-        ) : (
-          <View style={{ gap: spacing.lg }}>
-            {priority.length ? (
-              <View>
-                <Text style={styles.groupLabel}>PRIORITY</Text>
-                {priority.map((task) => <Animated.View key={task.id} layout={layout} entering={entering}><TaskRow task={task} onToggle={toggle} onOpen={openTask} /></Animated.View>)}
-              </View>
-            ) : null}
-            {regular.length ? (
-              <View>
-                <Text style={styles.groupLabel}>TO DO</Text>
-                {regular.map((task) => <Animated.View key={task.id} layout={layout} entering={entering}><TaskRow task={task} onToggle={toggle} onOpen={openTask} /></Animated.View>)}
-              </View>
-            ) : null}
-            {done.length ? (
-              <View>
-                <Pressable onPress={() => setShowDone((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded: showDone }} accessibilityLabel={`Done, ${done.length}`} style={styles.doneToggle}>
-                  <Text style={styles.groupLabel}>DONE · {done.length}</Text>
-                  <Icon name={showDone ? "chevronUp" : "chevronDown"} size={12} color={colors.muted} />
-                </Pressable>
-                {showDone ? done.map((task) => <Animated.View key={task.id} layout={layout} entering={entering}><TaskRow task={task} onToggle={toggle} onOpen={openTask} /></Animated.View>) : null}
-              </View>
-            ) : null}
-          </View>
-        )}
-      </View>
-
-      {isToday && data?.upcoming.length ? (
-        <Section title="Coming up">
-          <View>
-            {data.upcoming.map((task) => <TaskRow key={task.id} task={task} onToggle={toggle} onOpen={openTask} showDate={relativeDayLabel(task.scheduled_date, today)} />)}
-          </View>
+        <Section title="Your next move" bare>
+          <Card tint>
+            <Text style={styles.nextTitle}>{next.title}</Text>
+            <Text style={t.caption}>{[next.priority ? "Priority" : null, next.scheduled_time ? `at ${next.scheduled_time}` : null, `+${formatPts(next.reward_minor)}`].filter(Boolean).join(" · ")}</Text>
+            {next.description ? <Text style={[t.body, { marginTop: spacing.xs }]} numberOfLines={2}>{next.description}</Text> : null}
+            <View style={styles.nextActions}>
+              <Button title="Mark done" icon="check" compact onPress={() => toggle(next)} />
+              <Button title="Details" variant="quiet" compact onPress={() => openTask(next)} />
+            </View>
+          </Card>
         </Section>
       ) : null}
 
-      {isToday ? <SocialTimer onChange={reload} /> : null}
+      <Section title={isToday ? "Today's tasks" : `Tasks · ${dayWord}`}>
+        <QuickAdd dayLabel={dayWord} onAdd={quickAdd} onMore={() => router.push({ pathname: "/tasks/new", params: { date: selected } })} />
+        {dailyLater ? <Text style={[t.caption, { marginTop: spacing.sm }]}>+ {dailyLater} every-day {dailyLater === 1 ? "task is" : "tasks are"} added on this day.</Text> : null}
+        {!data ? null : tasks.length === 0 ? (
+          <EmptyState compact starty="writing" title={isToday ? "Every journey begins somewhere." : `Nothing planned for ${dayWord.toLowerCase()}.`} body="Add one small task above. Finishing it earns points you can put toward goals." />
+        ) : (
+          <View style={{ gap: spacing.md, marginTop: spacing.md }}>
+            {priority.length ? group("Priority", priority) : null}
+            {priority.length && regular.length ? <Divider /> : null}
+            {regular.length ? group("To do", regular) : null}
+            {done.length ? (
+              <>
+                <Divider />
+                <Pressable onPress={() => setShowDone((value) => !value)} accessibilityRole="button" accessibilityState={{ expanded: showDone }} accessibilityLabel={`Done, ${done.length}`} style={styles.doneToggle}>
+                  <Text style={[styles.groupLabel, { marginBottom: 0, flex: 1 }]}>Done · {done.length}</Text>
+                  <Text style={styles.doneHint}>{showDone ? "Hide" : "Show"}</Text>
+                  <Icon name={showDone ? "chevronUp" : "chevronDown"} size={11} color={colors.roseText} />
+                </Pressable>
+                {showDone ? done.map((task, index) => (
+                  <Animated.View key={task.id} layout={layout} entering={entering}>
+                    {index ? <Divider inset={48} /> : null}
+                    <TaskRow task={task} onToggle={toggle} onOpen={openTask} repeats={repeats(task)} />
+                  </Animated.View>
+                )) : null}
+              </>
+            ) : null}
+          </View>
+        )}
+      </Section>
+
+      {isToday ? (
+        <Section title="Social media time" bare>
+          <SocialTimer onChange={reload} />
+        </Section>
+      ) : null}
+      </>} side={<>
+
+      {isToday && data?.upcoming.length ? (
+        <Section title="Coming up">
+          {data.upcoming.map((task, index) => (
+            <View key={task.id}>
+              {index ? <Divider inset={48} /> : null}
+              <TaskRow task={task} onToggle={toggle} onOpen={openTask} showDate={relativeDayLabel(task.scheduled_date, today)} />
+            </View>
+          ))}
+        </Section>
+      ) : null}
+
+      </>} />
     </TabScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  avatar: { width: 44, height: 44, borderRadius: 8, backgroundColor: colors.blushSoft, borderWidth: 1.5, borderColor: colors.blush, alignItems: "center", justifyContent: "center" },
-  avatarText: { fontFamily: fonts.display, fontSize: 18, color: colors.roseText },
-  greeting: { fontFamily: fonts.pixelBold, fontSize: 24, lineHeight: 30, color: colors.ink, marginTop: -spacing.md },
   error: { ...t.body, color: colors.wine },
-  progress: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  earned: { fontFamily: fonts.pixelBold, fontSize: 14, color: colors.roseText },
-  balance: { fontFamily: fonts.pixelBold, color: colors.ink },
-  next: { backgroundColor: colors.blushSoft, borderRadius: radii.md, padding: spacing.lg, gap: spacing.xs, borderLeftWidth: 4, borderLeftColor: colors.rose },
-  nextTitle: { fontFamily: fonts.pixelBold, fontSize: 20, lineHeight: 26, color: colors.ink },
-  nextActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.sm },
+  progress: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginTop: spacing.md },
+  earned: { fontWeight: "600", fontSize: 14, color: colors.roseText },
+  nextTitle: { fontWeight: "700", fontSize: 19, lineHeight: 25, color: colors.ink },
+  nextActions: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md },
   groupLabel: { ...t.overline, marginBottom: spacing.xs },
-  doneToggle: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 36 },
+  doneToggle: { flexDirection: "row", alignItems: "center", gap: spacing.xs, minHeight: 44 },
+  doneHint: { fontSize: 14, fontWeight: "600", color: colors.roseText },
 });

@@ -5,7 +5,8 @@ import { nextRewardSlot } from "../src/features/ideas/idea-rules";
 import { formatClock, formatDuration, sessionChargeMinor } from "../src/features/timer/timer-engine";
 import { newlyQualified, rankProgress } from "../src/features/trophies/trophy-engine";
 import { assistantReply, suggestedQuestions, type AssistantSnapshot } from "../src/features/assistant/assistant";
-import { validateBackup } from "../src/features/backup/backup-format";
+import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, BACKUP_TABLES, validateBackup, type BackupTable, type Row } from "../src/features/backup/backup-format";
+import { isPickerCancellation } from "../src/features/backup/picker-errors";
 import { formatPeso, formatPts } from "../src/features/points/points-engine";
 import { monthGrid, shiftMonth, weekOf } from "../src/lib/dates";
 
@@ -56,6 +57,7 @@ describe("small rules", () => {
   it("builds calendar grids", () => {
     expect(weekOf("2026-11-28")[0]).toBe("2026-11-22");
     expect(monthGrid("2026-11")[0][0]).toBe("2026-11-01");
+    expect(monthGrid("2026-11")[3][6]).toBe("2026-11-28");
     expect(monthGrid("2026-02").flat().filter(Boolean)).toHaveLength(28);
     expect(shiftMonth("2026-01", -1)).toBe("2025-12");
   });
@@ -105,5 +107,21 @@ describe("backup validation", () => {
   it("rejects files that are not START backups or are from newer versions", () => {
     expect(validateBackup({ hello: 1 }, 1)).toMatchObject({ ok: false });
     expect(validateBackup({ format: "start-backup", formatVersion: 1, schemaVersion: 9, tables: {} }, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("newer") });
+  });
+  it("accepts a complete portable backup and rejects damaged photo payloads", () => {
+    const tables = Object.fromEntries(BACKUP_TABLES.map((table) => [table, []])) as unknown as Record<BackupTable, Row[]>;
+    const backup = { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: 1, exportedAt: "2026-11-29T00:00:00.000Z", tables, photos: { "idea-1": "aGVsbG8=" } };
+    expect(validateBackup(backup, 1)).toMatchObject({ ok: true, counts: { tasks: 0, expenses: 0, ideas: 0, goals: 0 } });
+    expect(validateBackup({ ...backup, photos: { "idea-1": "not base64" } }, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("photo") });
+    expect(validateBackup({ ...backup, exportedAt: "not a date" }, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("date") });
+  });
+});
+
+describe("iOS document picker cancellation (SDK 58)", () => {
+  it("treats a cancelled picker as a quiet cancel but surfaces real errors", () => {
+    expect(isPickerCancellation({ code: "ERR_FILE_PICKING_CANCELLED", message: "x" })).toBe(true);
+    expect(isPickerCancellation(new Error("File picking was cancelled by the user"))).toBe(true);
+    expect(isPickerCancellation(new Error("File picking is already in progress"))).toBe(false);
+    expect(isPickerCancellation(null)).toBe(false);
   });
 });

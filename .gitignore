@@ -1,2 +1,14 @@
 .DS_Store
+# Local credentials, databases, and exported personal backups must stay off Git.
+.env*
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+start-backup-*.json
+before-restore-*.json
+# User media directories, if created locally for testing/imports.
+private-photos/
+idea-photos/
+profile-photos/
 node_modules/
