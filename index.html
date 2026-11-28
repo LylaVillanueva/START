@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fcf3ec">
+  <title>START</title>
+  <meta name="description" content="Plan your day, earn points, and turn your everyday wins into a real budget.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="phone" id="phone">
+
+    <!-- main -->
+    <section class="start-screen" id="start-screen">
+      <div class="start-content"><button class="start-word pixel-outline" id="start-button">START</button><p>MAKE A PLAN. EARN POINTS.<br>SPEND THEM ON WHAT MATTERS.</p></div>
+    </section>
+
+    <header class="dash-header app-header" id="app-header">
+      <div><p class="date-label" id="date-label"></p><h1 class="title" id="page-title">SUMMARY</h1></div>
+      <div class="header-actions"><button class="assistant-launch" id="assistant-open" type="button">✦ Ask START</button><button class="avatar" id="avatar-button" aria-label="Change profile photo"></button></div>
+      <input type="file" accept="image/*" id="avatar-input" hidden>
+    </header>
+
+    <!-- dashboard -->
+    <main class="dashboard page-view active-page" id="dashboard" data-page="plan" aria-hidden="false">
+      <p class="storage-warning" id="storage-warning" hidden role="status">Your browser isn’t saving changes right now. Keep this page open so you don’t lose your plan.</p>
+
+      <button class="card xp-card" id="xp-card" aria-label="Open points history">
+        <span class="wallet-caption">AVAILABLE POINTS · ₱1 = 1 PT</span>
+        <span class="xp-big pixel-outline"><span id="xp-total">0</span> <span class="xp-unit">pts</span></span>
+        <span class="wallet-subtitle">Earn by doing. Point deductions follow Budget settings.</span>
+      </button>
+
+      <section class="card tasks-card" aria-label="Today's tasks">
+        <div class="tasks-heading"><h2>MY TASKS</h2><button type="button" class="quick-add" id="quick-add-task"><span>＋</span> Add a task</button></div>
+        <h2 class="list-title">Priority Today!</h2>
+        <ul class="task-list" id="dash-priority"></ul>
+        <h2 class="list-title">TO DO List!</h2>
+        <ul class="task-list" id="dash-todo"></ul>
+      </section>
+
+      <section class="plan-goal-card card" aria-label="Savings goal">
+        <div class="plan-goal-heading"><div><span class="wallet-caption">A WANT YOU'RE WORKING TOWARD</span><h2>My goal</h2></div><span class="plan-goal-spark">✦</span></div>
+        <div id="plan-goal-preview"></div>
+        <button type="button" id="goals-open" class="plan-goals-button">＋ Manage goals</button>
+      </section>
+
+      <section class="social-tracker card plan-social-tracker"><div class="social-heading"><div><h3>Social media timer</h3><p>Start when you begin scrolling. The rate charges per minute; whether it reduces points is set in Budget.</p></div><span>◷</span></div><div class="social-settings"><label for="social-rate">Points per minute<select id="social-rate"><option value="1">1 point / min</option><option value="2">2 points / min</option><option value="5">5 points / min</option><option value="10">10 points / min</option></select></label><div class="session-clock" id="session-clock">00:00</div></div><p id="session-status" class="session-status">No active session</p><button id="session-toggle" type="button" class="small-action session-button">Start session</button></section>
+
+      <section class="idea-callout card"><div class="idea-callout-icon">✧</div><div><h2>Your ideas count.</h2><p>Save a thought, spark, or next big thing. Earn 5 points for each of your first 3 ideas today.</p></div><button type="button" id="idea-quick-add">Save an idea <span>↗</span></button></section>
+
+      <div class="tile-row">
+        <button class="card tile" id="progress-tile" aria-label="Open activities"><span id="dash-donut" class="tile-inner"></span></button>
+        <button class="card tile trophy-tile" id="reward-tile" aria-label="Open trophy collection"><span class="tile-inner tile-star" data-star></span><span class="trophy-tile-label">TROPHIES</span></button>
+      </div>
+    </main>
+
+    <div class="scrim" id="scrim"></div>
+
+    <!-- viewtheto-do -->
+    <section class="sheet" id="activities-sheet" role="dialog" aria-label="Activities">
+      <button class="sheet-close" type="button" aria-label="Close activities">×</button><h2 class="title center">ACTIVITIES</h2>
+      <div class="week-controls"><button type="button" id="prev-week" aria-label="Previous week">←</button><strong id="week-range">This week</strong><button type="button" id="next-week" aria-label="Next week">→</button></div>
+      <div class="week" id="week"></div>
+      <button class="week-note" id="week-note" hidden></button>
+      <div class="sheet-donut" id="sheet-donut"></div>
+      <p class="accomplish" id="accomplish"></p>
+      <div class="sheet-lists" id="sheet-lists"></div>
+    </section>
+
+    <!-- xp -->
+    <section class="sheet sheet-tall" id="xp-sheet" role="dialog" aria-label="Points history">
+      <button class="sheet-close" type="button" aria-label="Close points history">×</button><h2 class="title-lower">points history</h2>
+      <div class="card xp-card static"><span class="wallet-caption">AVAILABLE TO SPEND</span><span class="xp-big pixel-outline"><span id="xp-total-2">0</span> <span class="xp-unit">pts</span></span></div>
+      <ul class="xp-list" id="xp-list"></ul>
+    </section>
+
+    <!-- budget -->
+    <section class="sheet sheet-tall budget-sheet page-view" id="budget-sheet" data-page="budget" aria-label="Budget" aria-hidden="true" inert>
+      <p class="budget-intro">Track your monthly spending independently. Category limits help you see where your money goes; choose which categories also reduce task points.</p>
+      <div id="budget-overview" class="budget-section-anchor"></div>
+      <div class="budget-balance card"><div><span class="wallet-caption">AVAILABLE POINTS</span><strong>₱<span id="budget-balance">0</span></strong><small>1 point = ₱1</small></div><span class="budget-spark">✦</span></div>
+      <section class="budget-month card"><h3>Monthly budget</h3><p><strong>₱<span id="month-spent">0.00</span></strong><span> spent of </span><strong>₱<span id="month-limit-label">0.00</span></strong></p><div class="budget-track"><span id="month-track-fill"></span></div><p class="budget-status" id="budget-status">Set a monthly budget to start tracking.</p><form class="budget-limit-form" id="budget-limit-form"><label for="month-limit">My monthly budget (₱)</label><div class="inline-form"><input id="month-limit" type="number" min="0.01" step="0.01" placeholder="e.g. 5000" required><button type="submit" class="small-action">Save budget</button></div></form><div class="category-breakdown" id="category-breakdown"></div></section>
+    </section>
+
+    <section class="sheet sheet-tall spending-sheet page-view" id="spending-sheet" data-page="spending" aria-label="Spending" aria-hidden="true" inert>
+      <section class="spending-calendar card"><div class="calendar-heading"><h3>Spending calendar</h3><div class="calendar-controls"><button type="button" id="spend-month-prev" aria-label="Previous month">←</button><strong id="spend-month-label"></strong><button type="button" id="spend-month-next" aria-label="Next month">→</button></div></div><div class="spend-calendar-grid" id="spend-calendar" role="grid"></div><button type="button" id="clear-spend-date" class="clear-date">Show all spending</button></section>
+      <section class="spend-entry card" id="spend-entry"><h3>Log a purchase or expense</h3><p>Record purchases here. Budget settings control which categories also reduce points.</p><form id="spend-form"><label for="spend-name">What did you buy or spend on?</label><input id="spend-name" maxlength="80" placeholder="Lunch, fare, a book..." required><div class="spend-row"><label for="spend-amount">Amount in pesos<input id="spend-amount" type="number" min="0.01" step="0.01" placeholder="0.00" required></label><label for="spend-category">Category<select id="spend-category"><option>Want</option><option>Need / dependent</option><option>Other</option></select></label></div><div class="spend-row"><label for="spend-method">How did you pay?<select id="spend-method"><option>Cash</option><option>Debit card</option><option>Credit card</option><option>E-wallet</option><option>Bank transfer</option><option>Online payment</option><option>Other</option></select></label><label for="spend-datetime">Date and time<input id="spend-datetime" type="datetime-local" required></label></div><button class="small-action log-expense" type="submit">Log purchase</button></form></section>
+      <section class="spending-history" id="spending-history"><h3>Spending activity <span>· tap Undo to restore points</span></h3><div class="spend-filters" id="spend-filters" aria-label="Filter spending"><button type="button" class="active" data-filter="All">All</button><button type="button" data-filter="Want">Wants</button><button type="button" data-filter="Need / dependent">Needs</button><button type="button" data-filter="Other">Other</button></div><p class="spending-date-label" id="spending-date-label"></p><ul class="xp-list" id="spending-list"></ul></section>
+    </section>
+
+    <section class="sheet sheet-tall goals-sheet" id="goals-sheet" role="dialog" aria-label="Savings goals">
+      <button class="sheet-close" type="button" aria-label="Close goals">×</button><h2 class="title center">MY GOALS</h2>
+      <p class="goals-intro">Choose something you want. Your points show how close you are, and you can keep several goals here.</p>
+      <form id="reward-form" class="reward-form card"><h3>Add a goal</h3><label for="reward-name">What are you saving for?</label><input id="reward-name" maxlength="60" placeholder="A book, coffee, new headphones..." required><label for="reward-description">Why do you want it? <span class="optional-label">optional</span></label><textarea id="reward-description" maxlength="300" rows="3" placeholder="Add a note or describe what makes this goal special..."></textarea><div class="reward-form-row"><label for="reward-cost">Price in pesos<input id="reward-cost" type="number" min="0.01" step="0.01" placeholder="0.00" required></label><button type="submit" class="small-action">Save goal</button></div></form>
+      <section class="goal-list-section"><h3>Your goals</h3><div id="goal-list" class="goal-list"></div></section>
+    </section>
+
+    <section class="sheet sheet-tall ideas-sheet page-view" id="ideas-sheet" data-page="ideas" aria-label="Idea notebook" aria-hidden="true" inert>
+      <p class="ideas-intro">Creativity counts. Capture the thought before it wanders off.</p>
+      <div class="idea-reward-status card"><span class="idea-reward-icon">✦</span><span id="idea-award-status">Earn 5 points for each of your first 3 ideas today.</span></div>
+      <form id="idea-form" class="idea-form card"><label for="idea-title">Give your idea a name</label><input id="idea-title" maxlength="80" placeholder="A tiny business, a story, a better routine..." required><label for="idea-description">What’s the idea?</label><textarea id="idea-description" maxlength="500" rows="4" placeholder="Write it down while it’s fresh..."></textarea><label for="idea-image">Add a photo <span class="optional-label">optional</span></label><input id="idea-image" type="file" accept="image/*"><p id="idea-image-message" class="idea-image-message" role="status"></p><img id="idea-image-preview" class="idea-image-preview" alt="Selected idea photo preview" hidden><button type="submit" class="small-action">Save idea · earn points</button></form>
+      <section class="idea-list-section"><h3>My ideas <span id="idea-count"></span></h3><div id="idea-list" class="idea-list"></div></section>
+    </section>
+
+    <!-- Frame 27 -->
+    <section class="sheet sheet-tall reward-sheet" id="reward-sheet" role="dialog" aria-label="Trophy collection">
+      <button class="sheet-close" type="button" aria-label="Close trophy collection">×</button><h2 class="title center">TROPHY ROAD</h2>
+      <p class="trophy-intro">Every point you earn moves you up. Spending points never takes a trophy away.</p>
+      <div class="trophy-progress-card card"><div class="trophy-total"><span class="wallet-caption">LIFETIME POINTS EARNED</span><strong><span id="lifetime-total">0</span> pts</strong></div><div id="next-trophy" class="next-trophy"></div><div class="trophy-track"><span id="trophy-track-fill"></span></div></div>
+      <div id="trophy-grid" class="trophy-grid"></div>
+    </section>
+
+    <section class="sheet sheet-tall assistant-sheet" id="assistant-sheet" role="dialog" aria-label="START AI app assistant">
+      <button class="sheet-close" type="button" aria-label="Close START assistant">×</button><h2 class="title center">ASK START</h2>
+      <p class="assistant-scope">Your app-only guide for planning, points, ideas, budgets, goals, and trophies. Replies use your START data and stay on this device.</p>
+      <div class="chat-prompts"><button type="button" data-prompt="Help me plan today">Plan today</button><button type="button" data-prompt="How many points do I have?">My points</button><button type="button" data-prompt="Help me with my budget">Budget</button><button type="button" data-prompt="Help me brainstorm an idea">Brainstorm</button></div>
+      <div id="assistant-messages" class="assistant-messages" aria-live="polite"></div>
+      <form id="assistant-form" class="assistant-form"><label class="sr-only" for="assistant-input">Ask START about your plan, points, ideas, budget or trophies</label><input id="assistant-input" maxlength="320" placeholder="Ask about your START plan..." required><button type="submit" aria-label="Send message">↑</button></form>
+      <p class="assistant-disclaimer">This version answers START-related questions with your app data. It doesn’t connect to a generative AI service or answer general questions.</p>
+    </section>
+
+    <nav class="bottom-nav" aria-label="Main navigation"><button type="button" class="nav-item active" data-nav="plan"><span>▦</span>Plan</button><button type="button" class="nav-item" data-nav="budget"><span>₱</span>Budget</button><button type="button" class="nav-item" data-nav="spending"><span>↗</span>Spending</button><button type="button" class="nav-item" data-nav="ideas"><span>✧</span>Ideas</button></nav>
+
+    <!-- changename / add task -->
+    <dialog class="modal" id="modal">
+      <form id="modal-form">
+        <button class="modal-close" type="button" id="modal-close" aria-label="Close task form">×</button>
+        <h2 id="modal-title">Change the task name!</h2>
+        <label class="sr-only" for="modal-input">Task name</label>
+        <input id="modal-input" maxlength="90" autocomplete="off">
+        <label class="description-label" for="modal-description">Description <span>optional</span></label>
+        <textarea id="modal-description" maxlength="240" rows="3" placeholder="Add a little detail to help you get started..."></textarea>
+        <label class="priority-field"><input id="task-priority" type="checkbox"><span>Keep this in my priority list</span></label>
+        <label class="points-field" id="points-field" for="task-points">Points for this task<select id="task-points"><option value="5">5 points</option><option value="10">10 points</option><option value="20">20 points</option><option value="30">30 points</option><option value="50">50 points</option></select></label>
+        <div class="modal-actions">
+          <button class="btn save" type="submit">Save</button>
+          <button class="btn cancel" type="button" id="modal-cancel">Cancel</button>
+        </div>
+        <button type="button" class="modal-delete" id="modal-delete">delete this task</button>
+      </form>
+    </dialog>
+  </div>
+</body>
+</html>

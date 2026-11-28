@@ -1,0 +1,37 @@
+{
+  "expo": {
+    "name": "START",
+    "slug": "start-planner",
+    "scheme": "start",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "START lets you attach a photo to an idea you save.",
+          "cameraPermission": "START can take a photo to attach to an idea."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      "expo-font"
+    ],
+    "android": {
+      "package": "com.startplanner.app",
+      "edgeToEdgeEnabled": true
+    },
+    "ios": {
+      "bundleIdentifier": "com.startplanner.app",
+      "supportsTablet": true
+    }
+  }
+}

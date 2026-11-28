@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+web-build/
+android/
+ios/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env*
+*.keystore
+*.jks
