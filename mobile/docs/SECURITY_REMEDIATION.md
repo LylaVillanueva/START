@@ -2,7 +2,7 @@
 
 **Work branch:** `security/hardening`
 **Recovery checkpoint:** `checkpoint/pre-security-hardening` at `bd49f5a` (preserved)
-**Deployment:** no changes pushed or deployed.
+**Release state:** `security/hardening` pushed for review; no merge or production deployment.
 
 ## Audit findings and current disposition
 
@@ -65,4 +65,4 @@ The optional PIN lock is implemented as an interface gate only. PIN and recovery
 - `npm run build:web`: passed. The PWA export includes the SQLite WASM bundle, service worker, manifest, icons, local stylesheet/registration file, and 61 approved precached local assets. Metro emitted a non-fatal package-exports resolution warning from `@noble/hashes/crypto.js`; the output completed. It should be rechecked against production Safari bundling/device behavior.
 - `npm audit` and `npm audit --omit=dev`: 0 vulnerabilities each after a clean install.
 - Actual Worker headers, CSP enforcement/violations, Chromium/WebKit, iPhone Safari/PWA, and physical-device storage checks: not run.
-- No records, IndexedDB, OPFS, or local storage were deleted, migrated, or reset. No database encryption migration was made. Only the `security/hardening` branch is intended for review; there has been no push or deployment yet.
+- No records, IndexedDB, OPFS, or local storage were deleted, migrated, or reset. No database encryption migration was made. The review branch was pushed; no merge or production deployment occurred.
