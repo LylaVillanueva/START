@@ -12,6 +12,9 @@ describe("PWA cross-origin isolation", () => {
     expect(headers).toContain("Cross-Origin-Opener-Policy: same-origin");
     expect(headers).toContain("Cross-Origin-Embedder-Policy: require-corp");
     expect(headers).not.toContain("credentialless");
+    expect(headers).toContain("Content-Security-Policy-Report-Only:");
+    expect(headers).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(headers).not.toContain("script-src 'self' 'unsafe-inline'");
 
     const applied = new Map<string, string>();
     const request = {};
@@ -59,6 +62,40 @@ describe("PWA cross-origin isolation", () => {
     expect(await response?.text()).toBe("START app shell");
     expect(response?.headers.get("Cross-Origin-Opener-Policy")).toBe("same-origin");
     expect(response?.headers.get("Cross-Origin-Embedder-Policy")).toBe("require-corp");
+  });
+
+  it("does not cache navigation responses containing record identifiers", async () => {
+    const template = await readFile(path.join(__dirname, "../scripts/sw-template.js"), "utf8");
+    const source = template.replace("__BUILD_ID__", "test-build").replace("__PRECACHE__", JSON.stringify(["/index.html"]));
+    const handlers: Record<string, (event: any) => void> = {};
+    const cache = { put: jest.fn(), match: jest.fn() };
+    const context = {
+      self: { addEventListener: (name: string, handler: (event: any) => void) => { handlers[name] = handler; }, location: { origin: "https://start.example" } },
+      caches: { match: jest.fn(), open: jest.fn(async () => cache) },
+      fetch: jest.fn(async () => new Response("private route shell")), URL, Response,
+    };
+    vm.runInNewContext(source, context);
+    let responsePromise: Promise<Response> | undefined;
+    handlers.fetch({ request: { method: "GET", mode: "navigate", url: "https://start.example/tasks/private-id" }, respondWith: (response: Promise<Response>) => { responsePromise = response; } });
+    await responsePromise;
+    expect(context.fetch).toHaveBeenCalledTimes(1);
+    expect(cache.put).not.toHaveBeenCalled();
+    expect(context.caches.open).not.toHaveBeenCalled();
+  });
+
+  it("does not cache an unapproved same-origin URL", async () => {
+    const template = await readFile(path.join(__dirname, "../scripts/sw-template.js"), "utf8");
+    const source = template.replace("__BUILD_ID__", "test-build").replace("__PRECACHE__", JSON.stringify(["/index.html", "/assets/app.js"]));
+    const handlers: Record<string, (event: any) => void> = {};
+    const context = {
+      self: { addEventListener: (name: string, handler: (event: any) => void) => { handlers[name] = handler; }, location: { origin: "https://start.example" } },
+      caches: { match: jest.fn(), open: jest.fn() }, fetch: jest.fn(), URL, Response,
+    };
+    vm.runInNewContext(source, context);
+    let responded = false;
+    handlers.fetch({ request: { method: "GET", mode: "cors", url: "https://start.example/private/records.json" }, respondWith: () => { responded = true; } });
+    expect(responded).toBe(false);
+    expect(context.caches.open).not.toHaveBeenCalled();
   });
 
   it("changes the static cache version when the isolation headers or worker template changes", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AccessibilityInfo, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import Animated, { FadeIn, FadeInDown, FadeOut, FadeOutDown, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
+import Animated, { FadeInDown, FadeOut, FadeOutDown, ZoomIn, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePathname, useRouter } from "expo-router";
 import { useFeedback } from "../lib/feedback";
@@ -14,7 +14,8 @@ import { formatPts } from "../features/points/points-engine";
 import { haptic } from "../lib/haptics";
 
 const TOAST_MS = 3200;
-const CHEER_MS = 2400;
+/** The task cheer is a quick flourish: it never blocks the screen and is gone after 3 seconds. */
+const CHEER_MS = 3000;
 
 /** Global toast, Starty's task "Congratulations!" pop, and the (rare) trophy celebration. Mounted once at the root. */
 export function FeedbackHost() {
@@ -59,7 +60,7 @@ export function FeedbackHost() {
           </View>
         </Animated.View>
       ) : null}
-      <CheerPop screenReader={screenReader} />
+      <CheerPop />
       <Modal visible={Boolean(trophy)} transparent animationType={reduce ? "none" : "fade"} onRequestClose={closeCelebration} statusBarTranslucent>
         <View style={styles.scrim}>
           {trophy ? (
@@ -89,7 +90,7 @@ export function FeedbackHost() {
  * Starty pops up, hops and says congratulations after a task is checked off. It closes by itself
  * (later with a screen reader on) or on any tap, and never blocks for long. Reduce Motion: no hop or zoom.
  */
-function CheerPop({ screenReader }: { screenReader: boolean }) {
+function CheerPop() {
   const { cheer, closeCheer } = useFeedback();
   const reduce = useReducedMotion();
   const hop = useSharedValue(0);
@@ -97,35 +98,37 @@ function CheerPop({ screenReader }: { screenReader: boolean }) {
 
   useEffect(() => {
     if (!cheer) return;
-    const timer = setTimeout(closeCheer, screenReader ? 6000 : CHEER_MS);
-    if (!reduce) hop.value = withDelay(150, withRepeat(withSequence(withTiming(-14, { duration: 180 }), withTiming(0, { duration: 180 })), 3));
+    const timer = setTimeout(closeCheer, CHEER_MS);
+    if (!reduce) hop.value = withDelay(150, withRepeat(withSequence(withTiming(-16, { duration: 180 }), withTiming(0, { duration: 180 })), 3));
     return () => clearTimeout(timer);
-  }, [cheer, closeCheer, screenReader, reduce, hop]);
+  }, [cheer, closeCheer, reduce, hop]);
 
   if (!cheer) return null;
+  // No backdrop and no card: Starty pops up over the screen, cheers, and leaves on its own.
+  // Touches pass straight through, so nothing needs closing. Screen readers hear it via the
+  // announcement made when the cheer starts.
   return (
-    <Animated.View key={cheer.id} entering={reduce ? undefined : FadeIn.duration(140)} exiting={reduce ? undefined : FadeOut.duration(180)} style={styles.cheerLayer}>
-      <Pressable onPress={closeCheer} style={styles.cheerScrim} accessibilityRole="button" accessibilityLabel={[cheer.title, cheer.message, cheer.reward, "Close"].filter(Boolean).join(". ")}>
-        <Animated.View entering={reduce ? undefined : ZoomIn.springify().damping(11)} style={styles.cheerCard}>
-          <View style={styles.closeCorner}><CloseButton onPress={closeCheer} /></View>
-          <Animated.View style={hopStyle}><Starty pose="celebrating" size={96} /></Animated.View>
+    <View pointerEvents="none" style={styles.cheerLayer} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <Animated.View key={cheer.id} entering={reduce ? undefined : ZoomIn.springify().damping(11)} exiting={reduce ? undefined : FadeOut.duration(220)} style={styles.cheerArt}>
+        <View style={styles.cheerBubble}>
           <Text style={styles.cheerTitle}>{cheer.title}</Text>
-          <Text style={[t.body, styles.center]}>{cheer.message}</Text>
           {cheer.reward ? <Text style={styles.cheerReward}>{cheer.reward}</Text> : null}
-        </Animated.View>
-      </Pressable>
-    </Animated.View>
+        </View>
+        <Animated.View style={hopStyle}><Starty pose="celebrating" size={120} /></Animated.View>
+      </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
   closeCorner: { alignSelf: "flex-end", marginTop: -spacing.sm, marginRight: -spacing.sm },
-  cheerLayer: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
-  cheerScrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.xl },
-  cheerCard: { width: "100%", maxWidth: 320, alignItems: "center", gap: spacing.sm, backgroundColor: colors.cream, borderRadius: radii.lg, padding: spacing.xl, borderWidth: 2, borderColor: colors.wine, borderBottomWidth: 5 },
-  cheerTitle: { fontWeight: "800", fontSize: 24, color: colors.wine, textAlign: "center" },
-  cheerReward: { fontWeight: "800", fontSize: 22, fontVariant: ["tabular-nums"], color: colors.ink, backgroundColor: colors.blush, borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 2, overflow: "hidden" },
+  cheerLayer: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0, alignItems: "center", justifyContent: "center" },
+  cheerArt: { alignItems: "center", gap: spacing.xs },
+  // A small speech bubble so the words stay readable over any screen; Starty itself has no box.
+  cheerBubble: { alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radii.pill, backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.wine },
+  cheerTitle: { fontWeight: "800", fontSize: 18, color: colors.wine, textAlign: "center" },
+  cheerReward: { fontWeight: "800", fontSize: 16, fontVariant: ["tabular-nums"], color: colors.ink },
   celebrationArt: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
   toastWrap: { position: "absolute", left: spacing.lg, right: spacing.lg, alignItems: "center" },
   toast: { width: "100%", maxWidth: 520, flexDirection: "row", alignItems: "center", gap: spacing.md, backgroundColor: colors.paper, borderRadius: radii.md, paddingVertical: spacing.md, paddingHorizontal: spacing.md, borderWidth: 2, borderColor: colors.wine, borderBottomWidth: 4 },

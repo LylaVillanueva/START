@@ -32,3 +32,5 @@ export async function writeProfilePhotoFromBase64(base64: string, _previousUri: 
   const mimeType = base64.startsWith("iVBORw0KGgo") ? "image/png" : "image/jpeg";
   return photoFromBase64(`profile-${Crypto.randomUUID()}`, base64, mimeType);
 }
+
+export async function removeProfilePhotoFile(uri: string): Promise<void> { await removePhoto(uri); }

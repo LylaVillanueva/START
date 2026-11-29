@@ -18,6 +18,8 @@ export function deletePhotoFiles(uris: readonly string[]): void {
   for (const uri of uris) void removePhoto(uri).catch(() => undefined);
 }
 
+export async function removePhotoFile(uri: string): Promise<void> { await removePhoto(uri); }
+
 export async function readPhotoBase64(uri: string): Promise<string | null> { return photoToBase64(uri); }
 export async function writePhotoFromBase64(id: string, base64: string, mimeType: string): Promise<string> { return photoFromBase64(id, base64, mimeType); }
 

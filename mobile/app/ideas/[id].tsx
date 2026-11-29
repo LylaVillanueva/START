@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { IdeaEditor } from "../../src/features/ideas/IdeaEditor";
 import { Button } from "../../src/components/Button";
@@ -9,6 +9,7 @@ import { deleteIdea, getIdea, updateIdea, type IdeaRecord } from "../../src/data
 import { deletePhotoFiles, persistPhoto } from "../../src/features/ideas/photo-storage";
 import { formatPts } from "../../src/features/points/points-engine";
 import { errorMessage, feedback } from "../../src/lib/feedback";
+import { ask } from "../../src/lib/choice";
 import { colors, spacing, type as t } from "../../src/theme";
 
 export default function EditIdeaScreen() {
@@ -25,7 +26,7 @@ export default function EditIdeaScreen() {
   const meta = `${created.toLocaleDateString("en-PH", { weekday: "short", month: "long", day: "numeric", year: "numeric" }).toUpperCase()}${idea.awarded_minor ? ` · +${formatPts(idea.awarded_minor)}` : ""}`;
 
   function confirmDelete() {
-    Alert.alert("Remove this idea?", idea!.awarded_minor ? `The ${formatPts(idea!.awarded_minor)} bonus it earned will be taken back. This can't be undone.` : "This can't be undone.", [
+    ask("Remove this idea?", idea!.awarded_minor ? `The ${formatPts(idea!.awarded_minor)} bonus it earned will be taken back. This can't be undone.` : "This can't be undone.", [
       { text: "Keep it", style: "cancel" },
       { text: "Remove", style: "destructive", onPress: async () => {
         try { const uris = await deleteIdea(idea!.id); deletePhotoFiles(uris); feedback.show({ title: "Idea removed" }); router.back(); }

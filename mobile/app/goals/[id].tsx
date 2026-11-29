@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button } from "../../src/components/Button";
 import { AmountField, Segmented } from "../../src/components/fields";
@@ -17,6 +17,7 @@ import { formatPts } from "../../src/features/points/points-engine";
 import { formatDay, localDateKey } from "../../src/lib/dates";
 import { useFocusData } from "../../src/lib/hooks";
 import { errorMessage, feedback } from "../../src/lib/feedback";
+import { ask } from "../../src/lib/choice";
 import { haptic } from "../../src/lib/haptics";
 import { colors, spacing, type as t } from "../../src/theme";
 
@@ -70,7 +71,7 @@ export default function GoalDetailScreen() {
   }
 
   function confirmComplete() {
-    Alert.alert(`Got ${goal.title}?`, `This spends ${formatPts(goal.target_minor)} from your points and moves the goal to Reached.`, [
+    ask(`Got ${goal.title}?`, `This spends ${formatPts(goal.target_minor)} from your points and moves the goal to Reached.`, [
       { text: "Not yet", style: "cancel" },
       { text: "Yes, I got it", onPress: async () => {
         try {
@@ -84,7 +85,7 @@ export default function GoalDetailScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert("Delete this goal?", active && goal.allocated_minor ? `The ${formatPts(goal.allocated_minor)} set aside goes back to your free points.` : "This can't be undone.", [
+    ask("Delete this goal?", active && goal.allocated_minor ? `The ${formatPts(goal.allocated_minor)} set aside goes back to your free points.` : "This can't be undone.", [
       { text: "Keep it", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: async () => {
         try { await deleteGoal(goal.id); feedback.show({ title: "Goal deleted" }); router.back(); }

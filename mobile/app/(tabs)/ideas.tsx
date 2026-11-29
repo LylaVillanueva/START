@@ -10,7 +10,7 @@ import { DAILY_IDEA_REWARD_LIMIT, IDEA_REWARD_MINOR } from "../../src/features/i
 import { formatPts } from "../../src/features/points/points-engine";
 import { localDateKey, relativeDayLabel, shiftDateKey } from "../../src/lib/dates";
 import { useFocusData } from "../../src/lib/hooks";
-import { colors, radii, spacing, type as t } from "../../src/theme";
+import { colors, radii, spacing, type as t, inputReset } from "../../src/theme";
 
 /** Groups ideas into Today / This week / month buckets for browsing history. */
 function groupIdeas(ideas: IdeaRecord[]): { label: string; items: IdeaRecord[] }[] {
@@ -99,7 +99,7 @@ export default function IdeasScreen() {
 
 const styles = StyleSheet.create({
   search: { flexDirection: "row", alignItems: "center", gap: spacing.sm, borderRadius: radii.pill, borderWidth: 1, borderColor: colors.outline, backgroundColor: colors.paper, paddingHorizontal: spacing.lg, minHeight: 46 },
-  searchInput: { flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: spacing.sm },
+  searchInput: { ...inputReset, flex: 1, minWidth: 0, fontSize: 16, color: colors.ink, paddingVertical: spacing.sm },
   photoIdea: { gap: spacing.sm, paddingVertical: spacing.sm },
   textIdea: { paddingVertical: spacing.md, gap: 4 },
   ideaTitle: { fontWeight: "700", fontSize: 17, lineHeight: 23, color: colors.ink },

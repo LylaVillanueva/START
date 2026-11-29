@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { TaskForm } from "../../src/features/plan/TaskForm";
 import { Button } from "../../src/components/Button";
@@ -10,6 +10,7 @@ import { createDailyTask, listDailyTasks, stopDailyTask, updateDailyTask } from 
 import { dailyIdOf } from "../../src/features/plan/daily-tasks";
 import { formatPts } from "../../src/features/points/points-engine";
 import { errorMessage, feedback } from "../../src/lib/feedback";
+import { ask } from "../../src/lib/choice";
 import { taskCheer } from "../../src/features/companion/lines";
 import { haptic } from "../../src/lib/haptics";
 import { colors, spacing, type as t } from "../../src/theme";
@@ -47,7 +48,7 @@ export default function TaskDetailScreen() {
   }
 
   function confirmDelete() {
-    Alert.alert("Delete this task?", done ? `It's marked done, so the ${formatPts(task!.reward_minor)} it earned will be taken back. This can't be undone.` : "This can't be undone.", [
+    ask("Delete this task?", done ? `It's marked done, so the ${formatPts(task!.reward_minor)} it earned will be taken back. This can't be undone.` : "This can't be undone.", [
       { text: "Keep it", style: "cancel" },
       { text: "Delete", style: "destructive", onPress: async () => {
         try { await deleteTask(task!.id); feedback.show({ title: "Task deleted" }); router.back(); }

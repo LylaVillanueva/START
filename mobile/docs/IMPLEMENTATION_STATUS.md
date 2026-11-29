@@ -1,5 +1,15 @@
 # Implementation status
 
+## Security hardening continuation (2026-11-29)
+
+- Preserved recovery checkpoint `bd49f5a` and continued on `security/hardening`; no production deployment or merge.
+- Replaced the previously vulnerable dependency versions/trees with compatible patched releases. A clean registry install succeeded; full and production-only npm audits report zero vulnerabilities.
+- Added password-protected version-1 backup export/import (AES-256-GCM, PBKDF2-HMAC-SHA-256, 600,000 iterations, per-export secure random salt/nonce, authenticated format metadata). Export confirms passwords and warns that a forgotten password cannot be recovered. Existing validated plaintext JSON import remains supported; plaintext export is clearly labelled. Automatic pre-restore safety copies remain plaintext and local.
+- Added optional app access PIN with SecureStore on native and localStorage on web, a one-time recovery code, escalating failed-attempt delays, inactivity choices, and optional lock on foreground return. This is an interface lock only; SQLite, OPFS and photos are not encrypted at rest. Biometrics remain disabled pending target-device verification.
+- No personal data was reset, migrated, or uploaded. CSP remains report-only. Production Cloudflare Worker, actual production headers/commit, and physical iPhone Safari/PWA behavior have not been verified from this workspace.
+
+**Verification for this phase:** clean `npm ci`; full and production-only `npm audit` each report zero vulnerabilities; `npm run typecheck` passes; Jest passes (139 tests in 13 suites, including six added security tests); `npm run build:web` succeeds with the PWA and 61 approved local assets. Metro emitted a non-fatal `@noble/hashes/crypto.js` package-exports warning during web bundling. Cloudflare production response, Safari/WebKit, and physical iPhone behavior remain unverified. No push or deployment performed yet.
+
 Updated 2026-11-29 (Safari PWA cross-origin isolation compatibility fix).
 
 ## Web app / PWA foundation (implemented; deployment/device verification pending)
@@ -228,3 +238,8 @@ No schema migration was needed; all new features use tables that already existed
 ## Not implemented
 
 Notifications (the dependency is installed but unused), dark theme, custom categories and payment methods, recurring tasks, encrypted backups, and APK release validation.
+## Security hardening session (2026-11-29)
+
+**Status:** Source exclusions are implemented. Backup validation/staging and PWA cache/CSP-report-only changes are implemented locally. Dependency fixes remain open because a safe lockfile update could not be verified. Encrypted backups, an application lock, and database encryption remain unimplemented. No change was pushed or deployed. See [SECURITY_REMEDIATION.md](SECURITY_REMEDIATION.md) for each audit finding, verification limits, and the proposed recovery architecture.
+
+Validation: 133 Jest tests pass, TypeScript passes with the currently installed dependency tree, and the production web export builds. The npm registry was unavailable, so no dependency lock changes were retained and the advisory findings remain open. Live Cloudflare Worker headers, CSP reports, and iPhone Safari behavior remain unverified. Existing databases, photos, and records were not modified by this source work.

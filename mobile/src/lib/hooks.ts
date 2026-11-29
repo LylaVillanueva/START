@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert } from "react-native";
+import { ask } from "./choice";
 import { useFocusEffect, usePreventRemove } from "expo-router";
 import { errorMessage } from "./feedback";
 
@@ -31,7 +31,7 @@ export function useFocusData<T>(load: () => Promise<T>, deps: unknown[] = []): {
 export function useDiscardGuard(dirty: boolean, message = "You have changes that haven't been saved.") {
   const [released, setReleased] = useState(false);
   const disablePrevention = usePreventRemove(dirty && !released, ({ repeat }) => {
-    Alert.alert("Discard changes?", message, [
+    ask("Discard changes?", message, [
       { text: "Keep editing", style: "cancel" },
       { text: "Discard", style: "destructive", onPress: () => { setReleased(true); repeat(); } },
     ]);

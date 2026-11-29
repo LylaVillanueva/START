@@ -12,7 +12,7 @@ import { createTask } from "../../src/database/repositories/task-repository";
 import { greetingFor, localDateKey } from "../../src/lib/dates";
 import { errorMessage } from "../../src/lib/feedback";
 import { haptic } from "../../src/lib/haptics";
-import { colors, radii, spacing, type as t } from "../../src/theme";
+import { colors, radii, spacing, type as t, inputReset } from "../../src/theme";
 import { useResponsiveLayout } from "../../src/lib/useResponsiveLayout";
 
 type Message = { id: number; role: "you" | "start"; text: string; reply?: AssistantReply };
@@ -166,5 +166,5 @@ const styles = StyleSheet.create({
   suggestionText: { fontWeight: "600", fontSize: 15, color: colors.wine },
   inputBar: { paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.paper },
   inputInner: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  input: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, color: colors.ink },
+  input: { ...inputReset, flex: 1, minWidth: 0, minHeight: 44, fontSize: 16, color: colors.ink },
 });

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } 
 import { CalendarNav } from "../../components/CalendarNav";
 import { Icon } from "../../components/pixel";
 import { Button } from "../../components/Button";
-import { colors, fonts, radii, spacing, touch, type as t } from "../../theme";
+import { colors, fonts, radii, spacing, touch, type as t, inputReset } from "../../theme";
 import { formatDay, formatMonth, fromDateKey, localDateKey, weekOf } from "../../lib/dates";
 import { formatPts } from "../points/points-engine";
 import type { TaskRecord } from "../../database/repositories/task-repository";
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   reward: { ...t.points, flexShrink: 0 },
   metaLine: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", columnGap: spacing.xs },
   quick: { borderWidth: 1.5, borderColor: colors.outline, borderRadius: radii.md, backgroundColor: colors.field, paddingHorizontal: spacing.md, minHeight: 52, justifyContent: "center" },
-  quickInput: { fontSize: 17, color: colors.ink, paddingVertical: spacing.sm },
+  quickInput: { ...inputReset, fontSize: 17, color: colors.ink, paddingVertical: spacing.sm },
   quickActions: { flexDirection: "row", gap: spacing.sm },
   priorityChip: { flex: 1, minHeight: 44, borderRadius: radii.md, borderWidth: 1.5, borderBottomWidth: 4, borderColor: colors.outline, backgroundColor: colors.paper, alignItems: "center", justifyContent: "center" },
   // On = held down: rose fill and a sunk edge, like the other toggle buttons (no check mark).

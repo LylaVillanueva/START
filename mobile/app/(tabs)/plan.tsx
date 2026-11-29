@@ -20,12 +20,14 @@ import { useFocusData } from "../../src/lib/hooks";
 import { errorMessage, feedback } from "../../src/lib/feedback";
 import { haptic } from "../../src/lib/haptics";
 import { colors, spacing, type as t } from "../../src/theme";
+import { NewTaskSheet } from "../../src/features/plan/NewTaskSheet";
 
 /** UI-only memory for Starty's greeting; not part of any points or money rule. */
 const LAST_SEEN_KEY = "companion_last_seen_date";
 
 export default function PlanScreen() {
   const router = useRouter();
+  const [moreOpen, setMoreOpen] = useState(false);
   const reduce = useReducedMotion();
   const [selected, setSelected] = useState(localDateKey());
   const [showDone, setShowDone] = useState(false);
@@ -161,7 +163,7 @@ export default function PlanScreen() {
       ) : null}
 
       <Section title={isToday ? "Today's tasks" : `Tasks · ${dayWord}`}>
-        <QuickAdd dayLabel={dayWord} onAdd={quickAdd} onMore={() => router.push({ pathname: "/tasks/new", params: { date: selected } })} />
+        <QuickAdd dayLabel={dayWord} onAdd={quickAdd} onMore={() => setMoreOpen(true)} />
         {dailyLater ? <Text style={[t.caption, { marginTop: spacing.sm }]}>+ {dailyLater} every-day {dailyLater === 1 ? "task is" : "tasks are"} added on this day.</Text> : null}
         {!data ? null : tasks.length === 0 ? (
           <EmptyState compact starty="writing" title={isToday ? "Every journey begins somewhere." : `Nothing planned for ${dayWord.toLowerCase()}.`} body="Add one small task above. Finishing it earns points you can put toward goals." />
@@ -209,6 +211,7 @@ export default function PlanScreen() {
       ) : null}
 
       </>} />
+      <NewTaskSheet visible={moreOpen} date={selected} onClose={() => setMoreOpen(false)} onAdded={reload} />
     </TabScreen>
   );
 }

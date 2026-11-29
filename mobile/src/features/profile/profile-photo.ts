@@ -51,3 +51,5 @@ export async function writeProfilePhotoFromBase64(base64: string, previousUri: s
   await file.write(base64, { encoding: "base64" });
   return file.uri;
 }
+
+export function removeProfilePhotoFile(uri: string): void { deleteQuietly(uri); }

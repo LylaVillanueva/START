@@ -1,6 +1,8 @@
 .DS_Store
 # Local credentials, databases, and exported personal backups must stay off Git.
 .env*
+.dev.vars*
+.wrangler/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

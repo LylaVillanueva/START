@@ -1,12 +1,13 @@
 import { useState } from "react";
-import { Alert, StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Button } from "../../components/Button";
 import { FormScreen } from "../../components/layout";
 import { IdeaPhoto } from "./IdeaPhoto";
-import { colors, spacing, type as t } from "../../theme";
+import { colors, spacing, type as t, inputReset } from "../../theme";
 import { pickPhoto, type PickedPhoto } from "./photo-storage";
 import { useDiscardGuard } from "../../lib/hooks";
 import { errorMessage, feedback } from "../../lib/feedback";
+import { ask } from "../../lib/choice";
 
 export type IdeaDraft = { title: string; notes: string; photo: PickedPhoto | null; photoChanged: boolean };
 
@@ -28,7 +29,7 @@ export function IdeaEditor({ initial, meta, submitLabel, onSubmit, extraActions 
 
   async function choose(source: "camera" | "library") {
     try { const picked = await pickPhoto(source); if (picked) { setPhoto(picked); setPhotoChanged(true); } }
-    catch (e) { Alert.alert("Couldn't add a photo", errorMessage(e)); }
+    catch (e) { ask("Couldn't add a photo", errorMessage(e)); }
   }
 
   async function save() {
@@ -68,8 +69,8 @@ export function IdeaEditor({ initial, meta, submitLabel, onSubmit, extraActions 
 }
 
 const styles = StyleSheet.create({
-  title: { fontWeight: "700", fontSize: 26, lineHeight: 34, color: colors.ink, padding: 0 },
+  title: { ...inputReset, fontWeight: "700", fontSize: 26, lineHeight: 34, color: colors.ink, padding: 0 },
   error: { color: colors.wine, fontSize: 13 },
-  notes: { fontSize: 17, lineHeight: 27, color: colors.ink, minHeight: 220, padding: 0 },
+  notes: { ...inputReset, fontSize: 17, lineHeight: 27, color: colors.ink, minHeight: 220, padding: 0 },
   photoActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" },
 });

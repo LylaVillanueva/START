@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Text, View, type ScrollViewInstance } from "react-native";
 import { FormGroup, FormScreen } from "../../components/layout";
@@ -16,12 +16,14 @@ const REWARD_PRESETS = ["5", "10", "20", "50"];
 
 type FormInput = { title: string; description: string; scheduledDate: string; scheduledTime: string; priority: boolean; reward: string };
 
-type Repeat = "once" | "daily";
+export type Repeat = "once" | "daily";
 
 /** Task create/edit form. Title first; everything else has a sensible default. */
-export function TaskForm({ initial, initialRepeat = "once", submitLabel, onSubmit, extraActions }: {
+export function TaskForm({ initial, initialRepeat = "once", submitLabel, onSubmit, extraActions, onDirtyChange, background }: {
   initial?: Partial<TaskFormValues>; initialRepeat?: Repeat; submitLabel: string;
   onSubmit: (values: TaskFormValues, repeat: Repeat) => Promise<void>; extraActions?: React.ReactNode;
+  /** Set when the form sits in a pop-up: the pop-up asks before discarding, instead of the screen. */
+  onDirtyChange?: (dirty: boolean) => void; background?: string;
 }) {
   const [saving, setSaving] = useState(false);
   const [repeat, setRepeat] = useState<Repeat>(initialRepeat);
@@ -32,7 +34,9 @@ export function TaskForm({ initial, initialRepeat = "once", submitLabel, onSubmi
       scheduledTime: initial?.scheduledTime ?? "", priority: initial?.priority ?? false, reward: String(initial?.reward ?? 10),
     },
   });
-  const guard = useDiscardGuard((isDirty || repeat !== initialRepeat) && !saving);
+  const dirty = (isDirty || repeat !== initialRepeat) && !saving;
+  const guard = useDiscardGuard(dirty && !onDirtyChange);
+  useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
   const scroll = useRef<ScrollViewInstance>(null);
   const showInvalid = (messages: string[]) => {
     scroll.current?.scrollTo({ y: 0, animated: true });
@@ -58,7 +62,7 @@ export function TaskForm({ initial, initialRepeat = "once", submitLabel, onSubmi
   });
 
   return (
-    <FormScreen scrollRef={scroll} footer={<><Button title={saving ? "Saving…" : submitLabel} onPress={submit} loading={saving} />{extraActions}</>}>
+    <FormScreen scrollRef={scroll} background={background} footer={<><Button title={saving ? "Saving…" : submitLabel} onPress={submit} loading={saving} />{extraActions}</>}>
       {/* Four short groups, top to bottom in the order people decide: what, when, how many points, extra notes. */}
       <FormGroup title="Task">
         <Controller control={control} name="title" render={({ field }) => <TextField label="What do you want to do?" large value={field.value} onChangeText={field.onChange} placeholder="e.g. Review chapter 3" autoFocus={!initial?.title} returnKeyType="next" maxLength={120} error={errors.title?.message} />} />

@@ -110,8 +110,10 @@ describe("backup validation", () => {
   });
   it("accepts a complete portable backup and rejects damaged photo payloads", () => {
     const tables = Object.fromEntries(BACKUP_TABLES.map((table) => [table, []])) as unknown as Record<BackupTable, Row[]>;
-    const backup = { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: 1, exportedAt: "2026-11-29T00:00:00.000Z", tables, photos: { "idea-1": "aGVsbG8=" } };
-    expect(validateBackup(backup, 1)).toMatchObject({ ok: true, counts: { tasks: 0, expenses: 0, ideas: 0, goals: 0 } });
+    tables.ideas.push({ id: "idea-1", title: "Fixture idea", notes: "", created_at: "2026-11-29T00:00:00.000Z", updated_at: "2026-11-29T00:00:00.000Z", reward_eligible: 0, awarded_minor: 0 });
+    tables.idea_attachments.push({ id: "attachment-1", idea_id: "idea-1", local_uri: "fixture://photo", mime_type: "image/jpeg", created_at: "2026-11-29T00:00:00.000Z" });
+    const backup = { format: BACKUP_FORMAT, formatVersion: BACKUP_FORMAT_VERSION, schemaVersion: 1, exportedAt: "2026-11-29T00:00:00.000Z", tables, photos: { "attachment-1": "/9j/4AAQSkZJRgABAQAAAQABAAD/2Q==" } };
+    expect(validateBackup(backup, 1)).toMatchObject({ ok: true, counts: { tasks: 0, expenses: 0, ideas: 1, goals: 0 } });
     expect(validateBackup({ ...backup, photos: { "idea-1": "not base64" } }, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("photo") });
     expect(validateBackup({ ...backup, exportedAt: "not a date" }, 1)).toMatchObject({ ok: false, reason: expect.stringContaining("date") });
   });

@@ -25,6 +25,10 @@ export function deletePhotoFiles(uris: readonly string[]): void {
   }
 }
 
+export async function removePhotoFile(uri: string): Promise<void> {
+  deletePhotoFiles([uri]);
+}
+
 export async function readPhotoBase64(uri: string): Promise<string | null> {
   try { const file = new File(uri); return file.exists ? await file.base64() : null; } catch { return null; }
 }

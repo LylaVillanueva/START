@@ -9,9 +9,11 @@ import { initializeDatabase } from "../src/database/client";
 import { ensureTrophiesSynced } from "../src/database/repositories/trophy-repository";
 import { getBooleanSetting, SETTINGS } from "../src/database/repositories/settings-repository";
 import { FeedbackHost } from "../src/components/FeedbackHost";
+import { ChoiceSheet } from "../src/components/ChoiceSheet";
 import { LOADING_MIN_MS, LoadingScreen } from "../src/components/LoadingScreen";
 import { useHapticsPreference } from "../src/lib/haptics";
 import { useAppState } from "../src/lib/app-state";
+import { AppLockGate } from "../src/features/app-lock/AppLockGate";
 import { colors, spacing } from "../src/theme";
 
 export default function RootLayout() {
@@ -56,6 +58,7 @@ export default function RootLayout() {
   return (
     <>
       <StatusBar style="dark" />
+      <AppLockGate>
       <Stack
         screenOptions={{
           headerStyle: { backgroundColor: colors.cream },
@@ -84,8 +87,11 @@ export default function RootLayout() {
         <Stack.Screen name="trophies" options={{ title: "Trophies" }} />
         <Stack.Screen name="points" options={{ title: "Points history" }} />
         <Stack.Screen name="backup" options={{ title: "Backup & restore" }} />
+        <Stack.Screen name="app-lock" options={{ title: "App access lock" }} />
       </Stack>
       <FeedbackHost />
+      <ChoiceSheet />
+      </AppLockGate>
     </>
   );
 }

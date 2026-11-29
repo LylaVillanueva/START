@@ -35,15 +35,9 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith((async () => {
       try {
-        const response = await fetch(request);
-        if (response.ok) {
-          const cache = await caches.open(CACHE_NAME);
-          await cache.put(request, response.clone());
-        }
-        return response;
+        // Navigation URLs can contain record identifiers. Fetch them online, but never cache them.
+        return await fetch(request);
       } catch {
-        const cached = await caches.match(request);
-        if (cached) return cached;
         const route = new URL(request.url).pathname;
         const variants = [
           route.endsWith("/") ? `${route}index.html` : `${route}.html`,
@@ -71,6 +65,8 @@ self.addEventListener("fetch", (event) => {
     })());
     return;
   }
+  // Only build-listed static assets may enter the application cache.
+  if (!PRECACHE.includes(url.pathname)) return;
   event.respondWith((async () => {
     const cached = await caches.match(request);
     if (cached) return cached;

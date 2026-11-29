@@ -4,7 +4,7 @@ import { isValidDateKey } from "../../lib/dates";
 const twoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-7;
 
 export const expenseFormSchema = z.object({
-  amount: z.number({ invalid_type_error: "Enter how much you spent." })
+  amount: z.number({ message: "Enter how much you spent." })
     .positive("Enter an amount greater than zero.")
     .max(1_000_000, "That amount is too large for one purchase.")
     .refine(twoDecimals, "Use no more than two decimal places."),

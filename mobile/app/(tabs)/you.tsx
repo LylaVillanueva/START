@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import Constants from "expo-constants";
 import { Card, Columns, TabScreen, Section, Divider, FigureGroup, Row } from "../../src/components/layout";
@@ -20,12 +20,16 @@ import { pickPhoto } from "../../src/features/ideas/photo-storage";
 import { useFocusData } from "../../src/lib/hooks";
 import { useHapticsPreference } from "../../src/lib/haptics";
 import { errorMessage, feedback } from "../../src/lib/feedback";
-import { colors, radii, spacing, type as t } from "../../src/theme";
+import { ask } from "../../src/lib/choice";
+import { colors, spacing, type as t, inputReset } from "../../src/theme";
+import { Button } from "../../src/components/Button";
+import { useAppLockSession } from "../../src/features/app-lock/app-lock-session";
 
 /** A personal record of the journey, then preferences grouped by what they affect. */
 export default function YouScreen() {
   const router = useRouter();
   const haptics = useHapticsPreference();
+  const appLockEnabled = useAppLockSession((state) => state.enabled);
   const { data, reload } = useFocusData(async () => {
     const [profile, trophies, stats, ideas, rate, deduct, photo] = await Promise.all([getProfile(), listTrophies(), taskStats(), ideaCount(), getSetting(SETTINGS.socialRateMinor, String(DEFAULT_SOCIAL_RATE_MINOR)), getBooleanSetting(SETTINGS.socialDeductPoints, true), getProfilePhotoUri()]);
     return { profile, trophies, stats, ideas, rate, deduct, photo };
@@ -64,7 +68,7 @@ export default function YouScreen() {
   }
 
   function photoOptions() {
-    Alert.alert("Profile picture", "It stays on this phone and is included in your backups.", [
+    ask("Profile picture", "It stays on this phone and is included in your backups.", [
       { text: "Choose from photos", onPress: () => changePhoto("library") },
       { text: "Take a photo", onPress: () => changePhoto("camera") },
       ...(data?.photo ? [{ text: "Remove picture", style: "destructive" as const, onPress: deletePhoto }] : []),
@@ -84,7 +88,11 @@ export default function YouScreen() {
           {editingName ? (
             <View style={styles.nameEdit}>
               <TextInput value={name} onChangeText={setName} autoFocus maxLength={40} placeholder="Your name" placeholderTextColor={colors.muted} returnKeyType="done" onSubmitEditing={saveName} accessibilityLabel="Your name" style={styles.nameInput} />
-              <Pressable onPress={saveName} accessibilityRole="button" style={styles.nameSave}><Text style={styles.nameSaveText}>Save</Text></Pressable>
+              {/* The buttons get their own row so a long name or a narrow phone can't push Save off-screen. */}
+              <View style={styles.nameActions}>
+                <Button title="Save" compact onPress={saveName} style={{ flex: 1 }} />
+                <Button title="Cancel" variant="quiet" compact onPress={() => { setName(data?.profile.displayName ?? ""); setEditingName(false); }} style={{ flex: 1 }} />
+              </View>
             </View>
           ) : (
             <Pressable onPress={() => setEditingName(true)} accessibilityRole="button" accessibilityLabel={`Name: ${data?.profile.displayName || "not set"}. Edit`} style={styles.nameRow}>
@@ -131,6 +139,8 @@ export default function YouScreen() {
       {/* Budget, goals and points history live on Money; here only what's about your data. */}
       <Section title="Your data">
         <Row title="Backup & restore" subtitle="Save a copy of your data, or bring one back" onPress={() => router.push("/backup")} />
+        <Divider />
+        <Row title="Optional app lock" subtitle={appLockEnabled ? "PIN and recovery settings" : "Add a PIN for casual privacy"} onPress={() => router.push("/app-lock")} />
       </Section>
       <WebStoragePanel />
       <Text style={[t.caption, { paddingHorizontal: spacing.xs, marginTop: -spacing.md }]}>Everything you add stays on this phone. START has no account and sends nothing to the internet.</Text>
@@ -148,8 +158,7 @@ const styles = StyleSheet.create({
   photoBadge: { position: "absolute", right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.paper, borderWidth: 1.5, borderColor: colors.wine },
   nameRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   name: { fontWeight: "700", fontSize: 22, color: colors.ink },
-  nameEdit: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  nameInput: { flex: 1, fontWeight: "700", fontSize: 20, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.rose, paddingVertical: 4 },
-  nameSave: { paddingHorizontal: spacing.md, minHeight: 44, justifyContent: "center", backgroundColor: colors.rose, borderRadius: radii.sm },
-  nameSaveText: { fontWeight: "700", color: colors.ink },
+  nameEdit: { gap: spacing.sm },
+  nameInput: { ...inputReset, width: "100%", minWidth: 0, fontWeight: "700", fontSize: 20, color: colors.ink, borderBottomWidth: 2, borderBottomColor: colors.rose, paddingVertical: 4 },
+  nameActions: { flexDirection: "row", gap: spacing.sm },
 });

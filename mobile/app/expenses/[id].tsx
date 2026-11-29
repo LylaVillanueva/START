@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ExpenseForm } from "../../src/features/money/ExpenseForm";
 import { Button } from "../../src/components/Button";
@@ -8,6 +8,7 @@ import { ART } from "../../src/components/illustrations";
 import { deleteExpense, getExpense, updateExpense, type ExpenseRecord } from "../../src/database/repositories/expense-repository";
 import { formatPeso, formatPts } from "../../src/features/points/points-engine";
 import { errorMessage, feedback } from "../../src/lib/feedback";
+import { ask } from "../../src/lib/choice";
 import { colors, spacing, type as t } from "../../src/theme";
 
 export default function EditExpenseScreen() {
@@ -23,7 +24,7 @@ export default function EditExpenseScreen() {
   const deducted = expense.point_transaction_id ? expense.amount_minor : 0;
 
   function confirmDelete() {
-    Alert.alert("Remove this purchase?", `${formatPeso(expense!.amount_minor)} will no longer count toward your budget.${deducted ? ` ${formatPts(deducted)} will go back to your points.` : ""}`, [
+    ask("Remove this purchase?", `${formatPeso(expense!.amount_minor)} will no longer count toward your budget.${deducted ? ` ${formatPts(deducted)} will go back to your points.` : ""}`, [
       { text: "Keep it", style: "cancel" },
       { text: "Remove", style: "destructive", onPress: async () => {
         try { await deleteExpense(expense!.id); feedback.show({ title: "Purchase removed", message: deducted ? `${formatPts(deducted)} returned to your points.` : undefined }); router.back(); }

@@ -1,4 +1,4 @@
-import type { TextStyle } from "react-native";
+import { Platform, type TextStyle } from "react-native";
 
 /**
  * START design tokens. See docs/DESIGN_SYSTEM.md for usage rules.
@@ -91,6 +91,12 @@ export const fonts = {
 export const spacing = { xxs: 2, xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 export const radii = { xs: 4, sm: 8, md: 12, lg: 16, pill: 999 } as const;
 export const touch = { min: 44 } as const;
+/**
+ * Browsers draw their own blue focus box around text fields (owner feedback, 2026-11-29: unwanted).
+ * START's fields already show focus with their own rose border and the text caret, so the browser
+ * box is turned off. No effect on iOS or Android.
+ */
+export const inputReset: TextStyle = Platform.OS === "web" ? { outlineWidth: 0 } : {};
 export const motion = { fast: 120, base: 220, slow: 360 } as const;
 
 const tabular = { fontVariant: ["tabular-nums"] } as const;

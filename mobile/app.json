@@ -22,7 +22,8 @@
           "enableRemoteNotifications": false
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-secure-store"
     ],
     "android": {
       "package": "com.startplanner.app"

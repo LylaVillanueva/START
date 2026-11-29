@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Switch, Text, TextInput, View, type TextI
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, CloseButton } from "./Button";
 import { MonthCalendar } from "./MonthCalendar";
-import { colors, radii, spacing, touch, type as t } from "../theme";
+import { colors, radii, spacing, touch, type as t, inputReset } from "../theme";
 import { formatDay, localDateKey, monthOf, relativeDayLabel, shiftDateKey } from "../lib/dates";
 
 export function FieldLabel({ label, optional }: { label: string; optional?: boolean }) {
@@ -206,7 +206,7 @@ const styles = StyleSheet.create({
   errorRow: { flexDirection: "row", gap: spacing.xs, alignItems: "flex-start" },
   errorMark: { width: 16, height: 16, borderRadius: 8, backgroundColor: colors.amberSoft, borderWidth: 1.5, borderColor: colors.wine, color: colors.wine, textAlign: "center", fontSize: 11, lineHeight: 16, fontWeight: "800", overflow: "hidden", marginTop: 1 },
   error: { flex: 1, color: colors.wine, fontSize: 14, lineHeight: 19 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: colors.outline, borderRadius: radii.md, backgroundColor: colors.field, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: 17, color: colors.ink },
+  input: { ...inputReset, minHeight: 50, borderWidth: 1, borderColor: colors.outline, borderRadius: radii.md, backgroundColor: colors.field, paddingHorizontal: spacing.md, paddingVertical: spacing.md, fontSize: 17, color: colors.ink },
   inputLarge: { fontSize: 20, fontWeight: "600" },
   multiline: { minHeight: 110, textAlignVertical: "top" },
   inputFocused: { borderColor: colors.roseStrong, borderWidth: 2 },
@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   amountBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderColor: colors.outline, borderRadius: radii.md, backgroundColor: colors.field, paddingHorizontal: spacing.md, minHeight: 64 },
   amountUnit: { fontSize: 28, fontWeight: "700", color: colors.roseText, marginRight: spacing.xs },
   amountUnitAfter: { fontSize: 18, fontWeight: "600", color: colors.roseText, marginLeft: spacing.sm },
-  amountInput: { flex: 1, minWidth: 0, fontSize: 34, fontWeight: "700", color: colors.wine, paddingVertical: spacing.sm, fontVariant: ["tabular-nums"] },
+  amountInput: { ...inputReset, flex: 1, minWidth: 0, fontSize: 34, fontWeight: "700", color: colors.wine, paddingVertical: spacing.sm, fontVariant: ["tabular-nums"] },
   choices: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   // Choices are key-shaped buttons of equal width in one row (up to four). No check marks:
   // the chosen one looks like a button held down (rose fill, wine edge, sunk by its pressed edge).
