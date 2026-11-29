@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
-import { pbkdf2Async } from "@noble/hashes/pbkdf2";
-import { sha256 } from "@noble/hashes/sha256";
+import { pbkdf2Async } from "@noble/hashes/pbkdf2.js";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { MAX_BACKUP_BYTES, validateBackup, type BackupCheck, type BackupFile } from "./backup-format";
 
 export const ENCRYPTED_BACKUP_FORMAT = "start-encrypted-backup";

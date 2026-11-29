@@ -13,4 +13,6 @@ before-restore-*.json
 private-photos/
 idea-photos/
 profile-photos/
+mobile/test-results/
+mobile/playwright-report/
 node_modules/

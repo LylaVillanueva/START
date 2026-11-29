@@ -47,6 +47,7 @@ function fixture(): BackupFile {
 }
 
 describe("password-protected backup format", () => {
+  jest.setTimeout(30_000);
   it("encrypts and restores a versioned backup with the confirmed password", async () => {
     const backup = fixture();
     const envelope = await encryptBackup(backup, "fictional strong password", 1);

@@ -89,9 +89,9 @@ export default function RootLayout() {
         <Stack.Screen name="backup" options={{ title: "Backup & restore" }} />
         <Stack.Screen name="app-lock" options={{ title: "App access lock" }} />
       </Stack>
-      <FeedbackHost />
       <ChoiceSheet />
       </AppLockGate>
+      <FeedbackHost />
     </>
   );
 }

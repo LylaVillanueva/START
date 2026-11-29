@@ -1,4 +1,5 @@
 export const INACTIVITY_OPTIONS = [1, 5, 15, 30, 60] as const;
+export const APP_LOCK_STORAGE_KEY = "start.app-lock.v1";
 export type InactivityMinutes = (typeof INACTIVITY_OPTIONS)[number];
 
 export type LockRecord = {

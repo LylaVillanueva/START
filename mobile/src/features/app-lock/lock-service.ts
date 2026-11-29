@@ -1,6 +1,6 @@
 import * as Crypto from "expo-crypto";
-import { pbkdf2Async } from "@noble/hashes/pbkdf2";
-import { sha256 } from "@noble/hashes/sha256";
+import { pbkdf2Async } from "@noble/hashes/pbkdf2.js";
+import { sha256 } from "@noble/hashes/sha2.js";
 import { readLockRecord, removeLockRecord, writeLockRecord } from "./lock-storage";
 import { isLockRecord, type InactivityMinutes, type LockRecord } from "./lock-types";
 
@@ -9,6 +9,17 @@ export const PIN_MAX_LENGTH = 12;
 const ITERATIONS = 600_000;
 const encoder = new TextEncoder();
 const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+let operationQueue: Promise<unknown> = Promise.resolve();
+
+function serialize<T>(operation: () => Promise<T>): Promise<T> {
+  const execute = async () => {
+    const lockManager = (globalThis as typeof globalThis & { navigator?: { locks?: { request: <TResult>(name: string, callback: () => Promise<TResult>) => Promise<TResult> } } }).navigator?.locks;
+    return lockManager ? lockManager.request("start.app-lock.record", operation) : operation();
+  };
+  const result = operationQueue.then(execute, execute);
+  operationQueue = result.then(() => undefined, () => undefined);
+  return result;
+}
 
 function toBase64(bytes: Uint8Array): string {
   let output = "";
@@ -76,20 +87,36 @@ async function buildRecord(pin: string, recovery: string, previous?: LockRecord)
 export async function createAppLock(pin: string): Promise<{ record: LockRecord; recoveryCode: string }> {
   const code = recoveryCode();
   const record = await buildRecord(pin, code);
-  await writeLockRecord(record);
   return { record, recoveryCode: code };
 }
 
-export async function changeAppLockPin(pin: string): Promise<{ record: LockRecord; recoveryCode: string }> {
+/** Activates a prepared lock only after the one-time recovery code has been acknowledged. */
+export async function activateAppLock(record: LockRecord): Promise<void> {
+  await serialize(async () => { await writeLockRecord(record); });
+}
+
+async function buildChangedPinRecord(pin: string, previous: LockRecord): Promise<LockRecord> {
+  validatePin(pin);
+  const pinSalt = await Crypto.getRandomBytesAsync(16);
+  const pinVerifier = await verifier(pin, pinSalt);
+  try {
+    return { ...previous, pinSalt: toBase64(pinSalt), pinVerifier: toBase64(pinVerifier), failedAttempts: 0, blockedUntil: 0 };
+  } finally { pinVerifier.fill(0); }
+}
+
+export async function changeAppLockPin(currentPin: string, pin: string): Promise<LockRecord> {
+  return serialize(async () => {
   const current = await readLockRecord();
   if (!current) throw new Error("Set up an app lock first.");
-  const code = recoveryCode();
-  const record = await buildRecord(pin, code, current);
+  const verified = await verifyAppLockPinUnsafe(currentPin);
+  if (!verified.ok) throw new Error(verified.waitSeconds ? `Try again in ${verified.waitSeconds} seconds.` : "Your current PIN didn't match.");
+  const record = await buildChangedPinRecord(pin, current);
   await writeLockRecord(record);
-  return { record, recoveryCode: code };
+  return record;
+  });
 }
 
-export async function verifyAppLockPin(pin: string, now = Date.now()): Promise<{ ok: true; record: LockRecord } | { ok: false; waitSeconds: number }> {
+async function verifyAppLockPinUnsafe(pin: string, now = Date.now()): Promise<{ ok: true; record: LockRecord } | { ok: false; waitSeconds: number }> {
   const record = await readLockRecord();
   if (!record) throw new Error("An app lock has not been set up.");
   if (record.blockedUntil > now) return { ok: false, waitSeconds: Math.ceil((record.blockedUntil - now) / 1000) };
@@ -111,7 +138,12 @@ export async function verifyAppLockPin(pin: string, now = Date.now()): Promise<{
   return { ok: false, waitSeconds };
 }
 
-export async function resetAppLockWithRecoveryCode(codeInput: string, newPin: string): Promise<{ record: LockRecord; recoveryCode: string }> {
+export function verifyAppLockPin(pin: string, now = Date.now()): Promise<{ ok: true; record: LockRecord } | { ok: false; waitSeconds: number }> {
+  return serialize(() => verifyAppLockPinUnsafe(pin, now));
+}
+
+export async function resetAppLockWithRecoveryCode(codeInput: string, newPin: string): Promise<LockRecord> {
+  return serialize(async () => {
   const current = await readLockRecord();
   if (!current) throw new Error("An app lock has not been set up.");
   const code = codeInput.replace(/-/g, "").replace(/\s/g, "").toUpperCase();
@@ -121,24 +153,30 @@ export async function resetAppLockWithRecoveryCode(codeInput: string, newPin: st
   const valid = matches(actual, expected);
   actual.fill(0); expected.fill(0);
   if (!valid) throw new Error("That recovery code doesn't match. Your PIN and records haven't changed.");
-  const nextCode = recoveryCode();
-  const record = await buildRecord(newPin, nextCode, current);
+  // Keep the verified recovery code valid. If the app closes before the person
+  // can save anything, their existing code still recovers the new PIN.
+  const record = await buildChangedPinRecord(newPin, current);
   await writeLockRecord(record);
-  return { record, recoveryCode: nextCode };
+  return record;
+  });
 }
 
-export async function setAppLockPreferences(inactivityMinutes: InactivityMinutes, lockWhenBackgrounded: boolean): Promise<LockRecord> {
+export function setAppLockPreferences(inactivityMinutes: InactivityMinutes, lockWhenBackgrounded: boolean): Promise<LockRecord> {
+  return serialize(async () => {
   const current = await readLockRecord();
   if (!current || !isLockRecord(current)) throw new Error("An app lock has not been set up.");
   const updated = { ...current, inactivityMinutes, lockWhenBackgrounded };
   await writeLockRecord(updated);
   return updated;
+  });
 }
 
-export async function disableAppLock(pin: string): Promise<void> {
-  const result = await verifyAppLockPin(pin);
+export function disableAppLock(pin: string): Promise<void> {
+  return serialize(async () => {
+  const result = await verifyAppLockPinUnsafe(pin);
   if (!result.ok) throw new Error(result.waitSeconds ? `Try again in ${result.waitSeconds} seconds.` : "That PIN is incorrect.");
   await removeLockRecord();
+  });
 }
 
 export type { InactivityMinutes, LockRecord } from "./lock-types";

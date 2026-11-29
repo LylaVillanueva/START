@@ -12,13 +12,15 @@
     "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
+    "test:browser": "node scripts/run-browser-tests.mjs",
+    "validate:pwa": "node scripts/validate-pwa.mjs",
     "test:watch": "jest --watch"
   },
   "dependencies": {
     "@expo-google-fonts/silkscreen": "^0.4.2",
     "@expo/metro-runtime": "^58.0.17",
     "@hookform/resolvers": "^5.2.2",
-    "@noble/hashes": "1.8.0",
+    "@noble/hashes": "2.4.0",
     "drizzle-orm": "0.45.4",
     "expo": "^58.0.0",
     "expo-constants": "~58.0.16",
@@ -49,11 +51,13 @@
     "zustand": "^5.0.8"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@react-native/jest-preset": "^0.88.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
     "drizzle-kit": "0.31.11",
+    "esbuild": "0.28.2",
     "fake-indexeddb": "^6.2.8",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",

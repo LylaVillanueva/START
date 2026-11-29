@@ -4,7 +4,7 @@ import { Button } from "../src/components/Button";
 import { ChoiceGroup, TextField, ToggleRow } from "../src/components/fields";
 import { Section, StackScreen } from "../src/components/layout";
 import { useAppLockSession } from "../src/features/app-lock/app-lock-session";
-import { changeAppLockPin, createAppLock, disableAppLock, setAppLockPreferences, verifyAppLockPin, type InactivityMinutes, type LockRecord } from "../src/features/app-lock/lock-service";
+import { activateAppLock, changeAppLockPin, createAppLock, disableAppLock, setAppLockPreferences, verifyAppLockPin, type InactivityMinutes, type LockRecord } from "../src/features/app-lock/lock-service";
 import { readLockRecord } from "../src/features/app-lock/lock-storage";
 import { INACTIVITY_OPTIONS } from "../src/features/app-lock/lock-types";
 import { feedback } from "../src/lib/feedback";
@@ -15,6 +15,7 @@ export default function AppLockScreen() {
   const [loading, setLoading] = useState(true);
   const [storageError, setStorageError] = useState("");
   const [existing, setExisting] = useState<LockRecord | null>(null);
+  const [preparedLock, setPreparedLock] = useState<LockRecord | null>(null);
   const [authenticated, setAuthenticated] = useState(false);
   const [currentPin, setCurrentPin] = useState("");
   const [newPin, setNewPin] = useState("");
@@ -44,8 +45,7 @@ export default function AppLockScreen() {
     setBusy(true);
     try {
       const result = await createAppLock(newPin);
-      setExisting(result.record); setAuthenticated(true); setNewPin(""); setConfirmPin("");
-      updateSession(result.record, false);
+      setPreparedLock(result.record); setNewPin(""); setConfirmPin("");
       setRecoveryToSave(result.recoveryCode);
     } catch (error) { feedback.show({ title: "Couldn't set up app lock", message: error instanceof Error ? error.message : "Try again.", tone: "warning" }); }
     finally { setBusy(false); }
@@ -63,11 +63,10 @@ export default function AppLockScreen() {
     if (!currentPin) { feedback.show({ title: "Confirm your current PIN", message: "Enter your current PIN before changing it.", tone: "warning" }); return; }
     setBusy(true);
     try {
-      const check = await verifyAppLockPin(currentPin);
-      if (!check.ok) { feedback.show({ title: "PIN didn't match", message: check.waitSeconds ? `Try again in ${check.waitSeconds} seconds.` : "Your PIN hasn't changed.", tone: "warning" }); return; }
-      const result = await changeAppLockPin(newPin);
-      setExisting(result.record); updateSession(result.record, false);
-      setRecoveryToSave(result.recoveryCode); setCurrentPin(""); setNewPin(""); setConfirmPin("");
+      const epoch = useAppLockSession.getState().captureAuthEpoch();
+      const result = await changeAppLockPin(currentPin, newPin);
+      setExisting(result); updateSession(result, false, epoch);
+      setCurrentPin(""); setNewPin(""); setConfirmPin("");
     } catch (error) { feedback.show({ title: "Couldn't change PIN", message: error instanceof Error ? error.message : "Try again.", tone: "warning" }); }
     finally { setBusy(false); }
   }
@@ -92,10 +91,17 @@ export default function AppLockScreen() {
         <View style={styles.block}>
           <Text style={t.body}>START shows this code once. It resets your PIN if you forget it. START stores only a verifier, not the code. Keep it somewhere private and separate from your phone.</Text>
           <Text selectable style={styles.recovery}>{recoveryToSave}</Text>
-          <Button title="I've saved my recovery code" onPress={() => setRecoveryToSave("")} />
+          <Button title="I've saved my recovery code" loading={busy} onPress={() => {
+            if (!preparedLock) { setRecoveryToSave(""); return; }
+            setBusy(true);
+            void activateAppLock(preparedLock).then(() => {
+              setExisting(preparedLock); setAuthenticated(true); setPreparedLock(null); setRecoveryToSave("");
+              updateSession(preparedLock, false);
+            }).catch((error: unknown) => feedback.show({ title: "App lock wasn't enabled", message: error instanceof Error ? error.message : "Your PIN and records haven't changed. Keep this recovery code until setup succeeds.", tone: "warning" })).finally(() => setBusy(false));
+          }} disabled={busy} />
         </View>
       </Section>
-      <Text style={t.caption}>This PIN is an app access lock only. It does not encrypt your database or photos. Wrong PINs never delete personal records.</Text>
+      <Text style={t.caption}>START enables the lock after you confirm that you've saved this code. Until then, your app stays unlocked and your records are unchanged. This PIN is an app access lock only; it does not encrypt your database or photos.</Text>
     </StackScreen>
   );
 
@@ -109,7 +115,7 @@ export default function AppLockScreen() {
           <Button title="Create app lock" onPress={() => { void createLock(); }} loading={busy} disabled={busy || !newPin || !confirmPin} />
         </View>
       </Section>
-      <Text style={t.caption}>A 6 to 12 number PIN is verified with PBKDF2. Save the recovery code shown after setup. Forgetting both the PIN and recovery code means the lock cannot be reset inside START; the app will not erase your records.</Text>
+      <Text style={t.caption}>A 6 to 12 number PIN is verified with PBKDF2. Save the one-time recovery code shown after setup. If setup is interrupted before you confirm that you saved it, the lock is not activated and START remains available. Forgetting both the PIN and recovery code means the lock cannot be reset inside START; START will not erase your records.</Text>
     </StackScreen>
   );
 
@@ -137,7 +143,7 @@ export default function AppLockScreen() {
 
       <Section title="Change PIN">
         <View style={styles.block}>
-          <Text style={t.caption}>Changing the PIN creates a new recovery code. Save the new code; the old one stops working.</Text>
+      <Text style={t.caption}>Changing your PIN keeps your existing recovery code, so an interrupted update cannot invalidate the code you already saved.</Text>
           <TextField label="Current PIN" value={currentPin} onChangeText={(value) => setCurrentPin(value.replace(/\D/g, ""))} secureTextEntry keyboardType="number-pad" autoComplete="current-password" maxLength={12} />
           <TextField label="New PIN" value={newPin} onChangeText={(value) => setNewPin(value.replace(/\D/g, ""))} secureTextEntry keyboardType="number-pad" autoComplete="new-password" maxLength={12} />
           <TextField label="Confirm new PIN" value={confirmPin} onChangeText={(value) => setConfirmPin(value.replace(/\D/g, ""))} secureTextEntry keyboardType="number-pad" autoComplete="new-password" maxLength={12} />

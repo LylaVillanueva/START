@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Button } from "../../components/Button";
 import { TextField } from "../../components/fields";
@@ -13,13 +13,19 @@ export function AppLockChallenge() {
   const [code, setCode] = useState("");
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
-  const [recoveryToSave, setRecoveryToSave] = useState("");
+  const [resetComplete, setResetComplete] = useState(false);
   const [busy, setBusy] = useState(false);
+  const requestInFlight = useRef(false);
   const unlock = useAppLockSession((state) => state.unlock);
   const update = useAppLockSession((state) => state.update);
+  const captureAuthEpoch = useAppLockSession((state) => state.captureAuthEpoch);
+  const unlockIfCurrent = useAppLockSession((state) => state.unlockIfCurrent);
 
   async function enterPin() {
+    if (requestInFlight.current) return;
+    requestInFlight.current = true;
     setBusy(true);
+    const authEpoch = captureAuthEpoch();
     try {
       const result = await verifyAppLockPin(pin);
       if (!result.ok) {
@@ -28,30 +34,32 @@ export function AppLockChallenge() {
         return;
       }
       setPin("");
-      unlock();
+      unlockIfCurrent(authEpoch);
     } catch (error) { feedback.show({ title: "Couldn't unlock START", message: error instanceof Error ? error.message : "Try again.", tone: "warning" }); }
-    finally { setBusy(false); }
+    finally { requestInFlight.current = false; setBusy(false); }
   }
 
   async function resetPin() {
+    if (requestInFlight.current) return;
     if (newPin !== confirmPin) { feedback.show({ title: "PINs don't match", message: "Enter the same new PIN in both fields.", tone: "warning" }); return; }
+    requestInFlight.current = true;
     setBusy(true);
+    const authEpoch = captureAuthEpoch();
     try {
       const result = await resetAppLockWithRecoveryCode(code, newPin);
-      update(result.record, true);
-      setRecoveryToSave(result.recoveryCode);
+      update(result, true, authEpoch);
       setCode(""); setNewPin(""); setConfirmPin("");
-      feedback.show({ title: "PIN reset", message: "Your records are unchanged. Save the new recovery code before continuing." });
+      setResetComplete(true);
+      feedback.show({ title: "PIN reset", message: "Your existing recovery code remains valid. Your records are unchanged." });
     } catch (error) { feedback.show({ title: "Couldn't reset PIN", message: error instanceof Error ? error.message : "Your records haven't changed.", tone: "warning" }); }
-    finally { setBusy(false); }
+    finally { requestInFlight.current = false; setBusy(false); }
   }
 
-  if (recoveryToSave) return (
+  if (resetComplete) return (
     <View style={styles.screen}>
-      <Text style={t.title}>Save your recovery code</Text>
-      <Text style={t.body}>This one-time code can reset your PIN. START does not store the code itself. Keep it somewhere private and separate from your phone.</Text>
-      <Text selectable style={styles.code}>{recoveryToSave}</Text>
-      <Button title="I've saved the code" onPress={() => { setRecoveryToSave(""); unlock(); }} />
+      <Text style={t.title}>PIN reset</Text>
+      <Text style={t.body}>Your existing recovery code still works. Your tasks, photos and other records have not changed.</Text>
+      <Button title="Continue to START" onPress={unlock} />
     </View>
   );
 
