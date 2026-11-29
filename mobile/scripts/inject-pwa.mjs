@@ -1,6 +1,9 @@
-import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { calculateBuildId } = require("./pwa-cache-version.cjs");
 
 const root = path.resolve("dist");
 const template = await readFile("scripts/sw-template.js", "utf8");
@@ -20,12 +23,7 @@ async function visit(directory) {
 }
 await visit(root);
 urls.sort();
-const contentHash = createHash("sha256");
-for (const url of urls) {
-  contentHash.update(url);
-  contentHash.update(await readFile(path.join(root, url.slice(1))));
-}
-const fingerprint = contentHash.digest("hex").slice(0, 12);
+const fingerprint = await calculateBuildId(root, urls, template);
 const serviceWorker = template.replace("__BUILD_ID__", fingerprint).replace("__PRECACHE__", JSON.stringify(urls));
 await writeFile(path.join(root, "sw.js"), serviceWorker);
 console.log(`PWA precache ${fingerprint}: ${urls.length} local assets`);

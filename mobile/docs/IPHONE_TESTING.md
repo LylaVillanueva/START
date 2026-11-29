@@ -1,6 +1,6 @@
 # iPhone PWA testing
 
-This checklist is for an HTTPS Cloudflare Pages preview or production URL. Simulator screenshots alone do not verify iOS installation or offline storage.
+This checklist is for an HTTPS Cloudflare Workers production URL. Simulator screenshots alone do not verify iOS installation or offline storage.
 
 1. Open the URL in Safari, finish onboarding and add representative tasks, points, a budget, purchase, goal, idea with photo, and profile picture.
 2. In You, verify storage usage and persistence status. Save a backup to Files. Check the downloaded JSON contains the expected rows and photo keys.
@@ -10,4 +10,4 @@ This checklist is for an HTTPS Cloudflare Pages preview or production URL. Simul
 6. Publish a later preview build. Confirm START shows an update action, do not tap it while editing, then tap it when ready and verify all saved records remain.
 7. Test normal Safari and installed mode separately. Also test VoiceOver, Dynamic Type, keyboard behavior, reduced motion, poor storage, Safari private mode failure messaging, and a narrow iPhone viewport.
 
-**Not yet device verified:** no HTTPS Pages URL, iPhone/Safari run, Add to Home Screen test, offline relaunch, physical keyboard/VoiceOver review, cross-platform restore, or deployed-header check has been completed in this workspace.
+**Not yet device verified:** no HTTPS Workers URL, iPhone/Safari run, Add to Home Screen test, offline relaunch, physical keyboard/VoiceOver review, cross-platform restore, or deployed-header check has been completed in this workspace.

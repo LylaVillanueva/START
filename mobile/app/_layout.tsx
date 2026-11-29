@@ -24,8 +24,8 @@ export default function RootLayout() {
 
   useEffect(() => {
     (async () => {
-      if (process.env.EXPO_OS === "web" && (typeof SharedArrayBuffer === "undefined" || !globalThis.crossOriginIsolated)) {
-        throw new Error("START's local database needs a secure, cross-origin isolated connection. Use the HTTPS Pages address and check that the COOP and COEP response headers are enabled. Your saved records have not been deleted.");
+      if (process.env.EXPO_OS === "web" && (!globalThis.isSecureContext || typeof SharedArrayBuffer === "undefined" || !globalThis.crossOriginIsolated)) {
+        throw new Error("START's local database needs a secure, cross-origin isolated connection. Open the HTTPS START address and make sure its COOP and COEP response headers are enabled. Your saved records have not been deleted.");
       }
       await initializeDatabase();
       await ensureTrophiesSynced();

@@ -21,7 +21,7 @@ npx expo-doctor@latest
 
 `npm install` needs no `--force` or `--legacy-peer-deps`. See `docs/BUILD_AND_RELEASE.md` for native builds.
 
-For the web app, run `npm run web` for development or `npm run build:web` for the Cloudflare Pages output. The owner reports that the GitHub repository is already connected to an existing Pages project. Read [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`docs/PWA_ARCHITECTURE.md`](docs/PWA_ARCHITECTURE.md), and [`docs/IPHONE_TESTING.md`](docs/IPHONE_TESTING.md) before calling a PWA release production-ready.
+For the web app, run `npm run web` for development or `npm run build:web` for the Cloudflare Workers static asset output. Read [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), [`docs/PWA_ARCHITECTURE.md`](docs/PWA_ARCHITECTURE.md), and [`docs/IPHONE_TESTING.md`](docs/IPHONE_TESTING.md) before calling a PWA release production-ready.
 
 ## Current functionality
 

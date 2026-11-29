@@ -1,19 +1,20 @@
 # Implementation status
 
-Updated 2026-11-29 (web/PWA release preparation).
+Updated 2026-11-29 (Safari PWA cross-origin isolation compatibility fix).
 
 ## Web app / PWA foundation (implemented; deployment/device verification pending)
 
 - Configured the Expo Router app for a single-page web export and added the PWA manifest, stable `/` ID/scope, install icons, Apple touch icon, safe-area viewport, readable mobile inputs, and reduced-motion web handling.
 - Added a build step that fingerprints and precaches JavaScript, styles, fonts, icons, and SQLite WebAssembly. The service worker never caches user records. New versions wait for a user action before switching/reloading.
-- Added Cloudflare Pages `_headers` for the cross-origin isolation required by Expo SQLite WebAssembly, plus a Pages build configuration and deployment guide.
+- Configured Cloudflare Workers static asset headers and Metro development responses for `Cross-Origin-Opener-Policy: same-origin` and Safari-compatible `Cross-Origin-Embedder-Policy: require-corp`.
+- Updated the service worker's build fingerprint to include the worker template and `_headers`; a policy change replaces only the static asset cache, not OPFS, IndexedDB or user records.
 - Web data reuses the existing Expo SQLite repositories and migrations through the OPFS-backed Expo SQLite web driver. Photos use a small versioned IndexedDB store. The existing portable backup format is supported in browser downloads/file selection, with pre-restore safety copy and transaction-backed record replacement.
 - Added browser storage usage/persistence and offline preparation status to You. Added explicit guidance for Safari Add to Home Screen and native/browser backup transfer.
 - Preserved the root legacy HTML app; no native schema or business rules were replaced.
 
-**Verified in this workspace:** `npm run typecheck` passes; `npm test -- --runInBand` passes (122 tests across 8 suites); `npm run build:web` completes and generates the single-page shell plus 58 precached assets, including SQLite WASM, manifest, icons and Pages headers. `npx expo install --check` reports up-to-date dependencies, but warns that its online version lookup is disabled in this environment.
+**Verified in this workspace:** `npm run typecheck` passes; Jest passes (125 tests across 9 suites, including regression coverage for the Worker and Metro headers, offline cached document headers, and service-worker cache version changes); `npm run build:web` succeeds and generates the PWA shell plus 58 precached local assets, including SQLite WASM, manifest, icons and corrected `_headers`. The built headers contain `COOP: same-origin` and `COEP: require-corp`.
 
-**Not verified:** The owner reports that the existing Cloudflare Pages project is connected, but no deployment has been checked from this workspace yet. No iPhone/Safari install, deployed HTTP response-header check, browser persistence grant, offline relaunch, direct dynamic-route offline navigation, or native↔web restore was exercised on a device. The local web build is a verified artifact, not a production approval. See `DEPLOYMENT.md`, `DATA_STORAGE.md`, `BACKUP_AND_RESTORE.md`, and `IPHONE_TESTING.md`.
+**Not verified:** The existing Cloudflare Workers project is owner-reported. This repository has no Wrangler config or Worker source entrypoint, and its production URL is not stored in the repo. No post-push Worker response or browser engine run was available in this workspace (no installed Safari/Chromium app or simulator); iPhone/Safari install, OPFS initialization, browser persistence grant, offline relaunch, direct dynamic-route offline navigation, and native↔web restore still require device testing. See `DEPLOYMENT.md`, `DATA_STORAGE.md`, `BACKUP_AND_RESTORE.md`, and `IPHONE_TESTING.md`.
 
 Updated 2026-11-28 (human-centred UX round, after the SDK 58 upgrade).
 

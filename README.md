@@ -7,7 +7,7 @@ This repository contains two separate implementations:
 
 ## Mobile development
 
-See [`mobile/README.md`](mobile/README.md) for setup and build commands. The web deployment and storage model are documented in [`mobile/docs/DEPLOYMENT.md`](mobile/docs/DEPLOYMENT.md), [`mobile/docs/PWA_ARCHITECTURE.md`](mobile/docs/PWA_ARCHITECTURE.md), [`mobile/docs/DATA_STORAGE.md`](mobile/docs/DATA_STORAGE.md), and [`mobile/docs/BACKUP_AND_RESTORE.md`](mobile/docs/BACKUP_AND_RESTORE.md). The web export, type check, and tests pass locally; Cloudflare Pages and iPhone install/offline behavior still need device/deployment verification before release.
+See [`mobile/README.md`](mobile/README.md) for setup and build commands. The web deployment and storage model are documented in [`mobile/docs/DEPLOYMENT.md`](mobile/docs/DEPLOYMENT.md), [`mobile/docs/PWA_ARCHITECTURE.md`](mobile/docs/PWA_ARCHITECTURE.md), [`mobile/docs/DATA_STORAGE.md`](mobile/docs/DATA_STORAGE.md), and [`mobile/docs/BACKUP_AND_RESTORE.md`](mobile/docs/BACKUP_AND_RESTORE.md). The web export, type check, tests, and iPhone install/offline behavior need deployment/device verification before release.
 
 ### Build the web app
 
@@ -17,7 +17,7 @@ npm ci
 npm run build:web
 ```
 
-The Cloudflare Pages output is `mobile/dist`. The project is not deployed or connected to GitHub yet.
+The Cloudflare Workers static asset output is `mobile/dist`. The repository does not include the existing Worker configuration; deployment details are in [`mobile/docs/DEPLOYMENT.md`](mobile/docs/DEPLOYMENT.md).
 
 ---
 
